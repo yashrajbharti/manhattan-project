@@ -42,6 +42,7 @@ import { JobDetailView } from './components/JobDetailView';
 import { ResumesTab } from './components/ResumesTab';
 import { TrackerTab } from './components/TrackerTab';
 import { AddJobModal } from './components/AddJobModal';
+import { TutorialModal } from './components/TutorialModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
 const STORAGE_KEYS = {
@@ -171,6 +172,7 @@ export function App() {
   const [storyModeOpen, setStoryModeOpen] = useState(false);
   const [focusContactId, setFocusContactId] = useState<string | undefined>(undefined);
   const [showAddJobModal, setShowAddJobModal] = useState(false);
+  const [showTutorialModal, setShowTutorialModal] = useState(false);
   const [showAddAppModal, setShowAddAppModal] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(
@@ -777,6 +779,7 @@ export function App() {
               onToggleHide={handleToggleHide}
               onOpenAddJob={() => setShowAddJobModal(true)}
               onSyncLiveJobs={() => void handleSyncLiveJobs(true)}
+              onOpenTutorial={() => setShowTutorialModal(true)}
               onStartDailyGrind={() => {
                 setSelectedJobId(null);
                 setStoryModeOpen(true);
@@ -847,6 +850,12 @@ export function App() {
           t={t}
           onClose={() => setShowAddJobModal(false)}
           onAdd={handleAddJob}
+        />
+
+        <TutorialModal
+          open={showTutorialModal}
+          t={t}
+          onClose={() => setShowTutorialModal(false)}
         />
 
         <OfflineIndicator t={t} />

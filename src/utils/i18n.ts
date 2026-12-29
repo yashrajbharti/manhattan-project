@@ -60,6 +60,9 @@ export interface Dictionary {
     iosInstallStep2: string;
     close: string;
     offlineBanner: string;
+    watchTutorial: string;
+    tutorialTitle: string;
+    tutorialDesc: string;
   };
   tracks: Record<JobTrack, string>;
   tracksShort: Record<JobTrack, string>;
@@ -389,6 +392,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       iosInstallStep2: 'Scroll down and tap Add to Home Screen.',
       close: 'Close',
       offlineBanner: 'Offline mode · Using saved data',
+      watchTutorial: 'Watch tutorial',
+      tutorialTitle: 'Manhattan Project walkthrough',
+      tutorialDesc: 'Quick tour of job discovery, map view, tailoring, outreach, and the application tracker.',
     },
     tracks: {
       hr: 'HR & Compliance',
@@ -752,6 +758,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       iosInstallStep2: 'Прокрутіть униз і виберіть «На початковий екран».',
       close: 'Закрити',
       offlineBanner: 'Офлайн-режим · Збережені дані',
+      watchTutorial: 'Відеоогляд',
+      tutorialTitle: 'Огляд Manhattan Project',
+      tutorialDesc: 'Короткий тур по пошуку вакансій, карті, адаптації резюме, контактам і трекеру заявок.',
     },
     tracks: {
       hr: 'HR і комплаєнс',

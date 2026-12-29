@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   Map as MapIcon,
   Play,
+  PlayCircle,
   Plus,
   RefreshCw,
   Search,
@@ -51,6 +52,7 @@ interface JobsTabProps {
   onToggleHide: (jobId: string) => void;
   onOpenAddJob: () => void;
   onSyncLiveJobs: () => void;
+  onOpenTutorial: () => void;
   onStartDailyGrind: () => void;
 }
 
@@ -68,6 +70,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   onToggleHide,
   onOpenAddJob,
   onSyncLiveJobs,
+  onOpenTutorial,
   onStartDailyGrind,
 }) => {
   const [track, setTrack] = useState<JobTrack | 'all'>('all');
@@ -174,9 +177,22 @@ export const JobsTab: React.FC<JobsTabProps> = ({
       {/* Page intro strip */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-            {t.jobs.heading}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+              {t.jobs.heading}
+            </h1>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-testid="watch-tutorial-btn"
+              onClick={onOpenTutorial}
+              className="h-7 gap-1.5 rounded-full border-primary/25 bg-primary/[0.04] px-2.5 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary dark:border-primary/30 dark:bg-primary/[0.08]"
+            >
+              <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.actions.watchTutorial}
+            </Button>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">{t.jobs.subtitle}</p>
         </div>
         <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
