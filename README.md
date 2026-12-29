@@ -2,6 +2,12 @@
 
 A local-first Manhattan NYC job-search workspace built for multi-track applications across **HR & Compliance**, **Pharmacy**, and **Management (PM)** roles — combining live ATS job discovery, an interactive Manhattan map, per-job resume/cover-letter tailoring, in-browser AI, form-fill snippets, and an application tracker.
 
+## Demo
+
+![Manhattan Project demo walkthrough (4× preview)](./assets/demo.gif)
+
+Watch the full walkthrough with audio (1m 40s, 1280×736): [assets/demo.mp4](./assets/demo.mp4)
+
 ## Features
 
 - **Live & Curated Manhattan Jobs**

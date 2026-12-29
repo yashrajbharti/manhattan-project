@@ -118,10 +118,45 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
   const [lastCompletedJob, setLastCompletedJob] = useState<JobListing | null>(null);
 
   // Tinder card swipe & exit animation state
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [exitDirection, setExitDirection] = useState<'left' | 'right' | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const nextCardRef = useRef<HTMLDivElement | null>(null);
+  const passStampRef = useRef<HTMLDivElement | null>(null);
+  const applyStampRef = useRef<HTMLDivElement | null>(null);
+  const exitTimerRef = useRef<number | null>(null);
+  const suppressClickRef = useRef(false);
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    pointerType: string;
+    startX: number;
+    startY: number;
+    dx: number;
+    dy: number;
+    vx: number;
+    samples: Array<{ x: number; t: number }>;
+    lock: 'none' | 'horizontal' | 'vertical';
+    scrollEl: HTMLElement | null;
+    threshold: number;
+    captured: boolean;
+  }>({
+    active: false,
+    pointerId: -1,
+    pointerType: 'mouse',
+    startX: 0,
+    startY: 0,
+    dx: 0,
+    dy: 0,
+    vx: 0,
+    samples: [],
+    lock: 'none',
+    scrollEl: null,
+    threshold: 100,
+    captured: false,
+  });
+  const currentDeckJobIdRef = useRef<string | null>(null);
+  const exitDirectionRef = useRef<'left' | 'right' | null>(null);
 
   // Step 1 Ukrainian translation state for the top card
   const [translatedCard, setTranslatedCard] = useState<TranslatedJobContent | null>(null);
@@ -245,27 +280,167 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
     window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
   };
 
-  const handlePassCard = useCallback(() => {
-    if (!currentDeckJob || exitDirection) return;
-    setExitDirection('left');
-    window.setTimeout(() => {
-      setPassedIds((prev) => [...prev.filter((id) => id !== currentDeckJob.id), currentDeckJob.id]);
-      setExitDirection(null);
-      setDragOffset({ x: 0, y: 0 });
-    }, 180);
-  }, [currentDeckJob, exitDirection]);
+  const applyCardVisuals = useCallback(
+    (x: number, y: number, threshold: number, opts?: { animate?: boolean; exit?: 'left' | 'right' | null }) => {
+      const card = cardRef.current;
+      const nextCard = nextCardRef.current;
+      const passStamp = passStampRef.current;
+      const applyStamp = applyStampRef.current;
+      const exit = opts?.exit ?? null;
+      const animate = opts?.animate ?? false;
 
-  const handleSelectCard = useCallback(() => {
-    if (!currentDeckJob || exitDirection) return;
-    setExitDirection('right');
-    window.setTimeout(() => {
-      setActiveJobId(currentDeckJob.id);
-      setStep('outreach');
-      setExitDirection(null);
-      setDragOffset({ x: 0, y: 0 });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 180);
-  }, [currentDeckJob, exitDirection]);
+      const rawProgress = threshold > 0 ? x / threshold : 0;
+      const progress = Math.max(-1, Math.min(1, rawProgress));
+      const absProgress = Math.abs(progress);
+
+      if (card) {
+        if (exit) {
+          const direction = exit === 'right' ? 1 : -1;
+          const exitDist = Math.max(520, Math.round(window.innerWidth * 0.68));
+          const tx = direction * Math.max(Math.abs(x) + 220, exitDist);
+          const ty = y + 28;
+          const rot = direction * 18;
+          card.style.transition =
+            'transform 240ms cubic-bezier(0.32, 0, 0.67, 0), opacity 220ms ease-out';
+          card.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg)`;
+          card.style.opacity = '0';
+          card.style.willChange = 'transform, opacity';
+        } else {
+          const clampedY = Math.max(-44, Math.min(44, y));
+          const rot = Math.max(-15, Math.min(15, x / 18));
+          card.style.transition = animate
+            ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, border-color 180ms ease, box-shadow 180ms ease'
+            : 'none';
+          card.style.transform = `translate3d(${x}px, ${clampedY}px, 0) rotate(${rot}deg)`;
+          card.style.opacity = '1';
+          card.style.willChange = x !== 0 ? 'transform' : 'auto';
+          if (progress > 0.12) {
+            const strength = Math.min(1, (progress - 0.12) / 0.88);
+            card.style.borderColor = `color-mix(in srgb, var(--primary) ${Math.round(
+              22 + strength * 58
+            )}%, var(--border))`;
+            card.style.boxShadow = `0 16px 36px -14px color-mix(in srgb, var(--primary) ${Math.round(
+              strength * 28
+            )}%, transparent)`;
+          } else if (progress < -0.12) {
+            const strength = Math.min(1, (absProgress - 0.12) / 0.88);
+            card.style.borderColor = `color-mix(in srgb, var(--muted-foreground) ${Math.round(
+              20 + strength * 45
+            )}%, var(--border))`;
+            card.style.boxShadow = `0 16px 36px -14px rgba(0, 0, 0, ${(0.08 + strength * 0.12).toFixed(2)})`;
+          } else {
+            card.style.borderColor = '';
+            card.style.boxShadow = '';
+          }
+        }
+      }
+
+      if (passStamp) {
+        const p = exit === 'left' ? 1 : Math.max(0, Math.min(1, (-rawProgress - 0.18) / 0.62));
+        passStamp.style.transition = exit
+          ? 'opacity 100ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1)'
+          : animate
+            ? 'opacity 160ms ease, transform 200ms ease'
+            : 'none';
+        passStamp.style.opacity = p.toFixed(3);
+        passStamp.style.transform = `scale(${(0.86 + p * 0.14).toFixed(3)}) rotate(12deg)`;
+      }
+
+      if (applyStamp) {
+        const p = exit === 'right' ? 1 : Math.max(0, Math.min(1, (rawProgress - 0.18) / 0.62));
+        applyStamp.style.transition = exit
+          ? 'opacity 100ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1)'
+          : animate
+            ? 'opacity 160ms ease, transform 200ms ease'
+            : 'none';
+        applyStamp.style.opacity = p.toFixed(3);
+        applyStamp.style.transform = `scale(${(0.86 + p * 0.14).toFixed(3)}) rotate(-12deg)`;
+      }
+
+      if (nextCard) {
+        const lift = exit ? 1 : absProgress;
+        const scale = 0.96 + lift * 0.04;
+        const ty = 10 * (1 - lift);
+        const opacity = 0.68 + lift * 0.32;
+        nextCard.style.transition =
+          animate || exit
+            ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease'
+            : 'none';
+        nextCard.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        nextCard.style.opacity = opacity.toFixed(3);
+      }
+    },
+    []
+  );
+
+  currentDeckJobIdRef.current = currentDeckJob?.id ?? null;
+  exitDirectionRef.current = exitDirection;
+
+  // Cancel any pending card exit animation on unmount or when leaving step 1
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Reset inline card visuals cleanly whenever the top card changes
+  useEffect(() => {
+    applyCardVisuals(0, 0, dragRef.current.threshold, { animate: false, exit: null });
+    dragRef.current.dx = 0;
+    dragRef.current.dy = 0;
+    dragRef.current.vx = 0;
+    dragRef.current.active = false;
+    dragRef.current.lock = 'none';
+    dragRef.current.captured = false;
+    setIsDragging(false);
+  }, [currentDeckJob?.id, applyCardVisuals]);
+
+  const handlePassCard = useCallback(
+    (startX = 0, startY = 0) => {
+      const jobId = currentDeckJobIdRef.current;
+      if (!jobId || exitDirectionRef.current) return;
+      dragRef.current.active = false;
+      dragRef.current.lock = 'none';
+      exitDirectionRef.current = 'left';
+      setExitDirection('left');
+      setIsDragging(false);
+      applyCardVisuals(startX, startY, dragRef.current.threshold, { exit: 'left' });
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = window.setTimeout(() => {
+        exitTimerRef.current = null;
+        setPassedIds((prev) => [...prev.filter((id) => id !== jobId), jobId]);
+        exitDirectionRef.current = null;
+        setExitDirection(null);
+      }, 240);
+    },
+    [applyCardVisuals]
+  );
+
+  const handleSelectCard = useCallback(
+    (startX = 0, startY = 0) => {
+      const jobId = currentDeckJobIdRef.current;
+      if (!jobId || exitDirectionRef.current) return;
+      dragRef.current.active = false;
+      dragRef.current.lock = 'none';
+      exitDirectionRef.current = 'right';
+      setExitDirection('right');
+      setIsDragging(false);
+      applyCardVisuals(startX, startY, dragRef.current.threshold, { exit: 'right' });
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = window.setTimeout(() => {
+        exitTimerRef.current = null;
+        setActiveJobId(jobId);
+        setStep('outreach');
+        exitDirectionRef.current = null;
+        setExitDirection(null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 240);
+    },
+    [applyCardVisuals]
+  );
 
   const handleUndoPass = () => {
     setPassedIds((prev) => prev.slice(0, -1));
@@ -289,31 +464,162 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [step, handlePassCard, handleSelectCard]);
 
-  // Pointer drag handlers for Tinder-style card
+  // Pointer drag handlers for smooth Tinder-style card swiping with directional intent locking
+  useEffect(() => {
+    if (step !== 'pick') return;
+
+    const finalizeGesture = (e?: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag.active) return;
+      if (e && e.pointerId !== drag.pointerId) return;
+
+      const card = cardRef.current;
+      if (drag.captured && card && card.hasPointerCapture?.(drag.pointerId)) {
+        try {
+          card.releasePointerCapture(drag.pointerId);
+        } catch {
+          // Ignore if already released
+        }
+      }
+
+      const wasHorizontal = drag.lock === 'horizontal';
+      const dx = drag.dx;
+      const dy = drag.dy;
+      const vx = drag.vx;
+      const threshold = drag.threshold;
+
+      drag.active = false;
+      drag.lock = 'none';
+      drag.captured = false;
+      drag.scrollEl = null;
+      drag.samples = [];
+      drag.dx = 0;
+      drag.dy = 0;
+      drag.vx = 0;
+      setIsDragging(false);
+
+      if (!wasHorizontal) return;
+
+      // Suppress trailing click event caused by releasing a horizontal swipe drag
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 60);
+
+      const isFlickLeft = vx < -0.55 && dx < -32;
+      const isFlickRight = vx > 0.55 && dx > 32;
+
+      if (dx <= -threshold || isFlickLeft) {
+        handlePassCard(dx, dy);
+      } else if (dx >= threshold || isFlickRight) {
+        handleSelectCard(dx, dy);
+      } else {
+        applyCardVisuals(0, 0, threshold, { animate: true, exit: null });
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag.active || e.pointerId !== drag.pointerId || exitDirectionRef.current) return;
+
+      const rawDx = e.clientX - drag.startX;
+      const rawDy = e.clientY - drag.startY;
+
+      if (drag.lock === 'none') {
+        const dist = Math.hypot(rawDx, rawDy);
+        if (dist < 6) return;
+
+        const absX = Math.abs(rawDx);
+        const absY = Math.abs(rawDy);
+        const canScrollVertically =
+          drag.scrollEl !== null && drag.scrollEl.scrollHeight > drag.scrollEl.clientHeight + 2;
+
+        if (canScrollVertically ? absY > absX * 0.9 : absY > absX * 1.15) {
+          drag.lock = 'vertical';
+          drag.active = false;
+          return;
+        }
+
+        drag.lock = 'horizontal';
+        setIsDragging(true);
+        const card = cardRef.current;
+        if (card && !drag.captured && card.setPointerCapture) {
+          try {
+            card.setPointerCapture(drag.pointerId);
+            drag.captured = true;
+          } catch {
+            // Fall back to window listeners seamlessly
+          }
+        }
+      }
+
+      if (drag.lock !== 'horizontal') return;
+
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+
+      const now = performance.now();
+      drag.samples.push({ x: e.clientX, t: now });
+      while (drag.samples.length > 5 && now - drag.samples[0].t > 120) {
+        drag.samples.shift();
+      }
+      if (drag.samples.length >= 2) {
+        const first = drag.samples[0];
+        const last = drag.samples[drag.samples.length - 1];
+        const dt = last.t - first.t;
+        drag.vx = dt > 8 ? (last.x - first.x) / dt : 0;
+      }
+
+      drag.dx = rawDx;
+      drag.dy = rawDy * 0.28;
+      applyCardVisuals(drag.dx, drag.dy, drag.threshold, { animate: false, exit: null });
+    };
+
+    const onPointerUp = (e: PointerEvent) => finalizeGesture(e);
+    const onPointerCancel = (e: PointerEvent) => finalizeGesture(e);
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+    };
+  }, [step, applyCardVisuals, handlePassCard, handleSelectCard]);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (exitDirectionRef.current) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement;
-    if (target.closest('button, a, input, textarea, [data-no-drag="true"]')) return;
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    setIsDragging(true);
+    if (target.closest('button, a, input, textarea, select, [data-no-drag="true"]')) return;
+
+    const scrollEl = target.closest('[data-card-scroll="true"]') as HTMLElement | null;
+    const cardWidth = cardRef.current?.offsetWidth ?? 560;
+    const threshold = Math.min(110, Math.max(72, Math.round(cardWidth * 0.26)));
+
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      startX: e.clientX,
+      startY: e.clientY,
+      dx: 0,
+      dy: 0,
+      vx: 0,
+      samples: [{ x: e.clientX, t: performance.now() }],
+      lock: 'none',
+      scrollEl,
+      threshold,
+      captured: false,
+    };
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging || !dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = (e.clientY - dragStartRef.current.y) * 0.25;
-    setDragOffset({ x: dx, y: dy });
-  };
-
-  const handlePointerUp = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    dragStartRef.current = null;
-    if (dragOffset.x <= -90) {
-      handlePassCard();
-    } else if (dragOffset.x >= 90) {
-      handleSelectCard();
-    } else {
-      setDragOffset({ x: 0, y: 0 });
+  const handleCardClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (suppressClickRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
     }
   };
 
@@ -411,24 +717,6 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
       ? translatedCard.requirements
       : currentDeckJob?.requirements ?? [];
 
-  const cardTransformClass =
-    exitDirection === 'left'
-      ? '-translate-x-24 -rotate-6 opacity-0'
-      : exitDirection === 'right'
-        ? 'translate-x-24 rotate-6 opacity-0'
-        : dragOffset.x <= -75
-          ? '-translate-x-10 -rotate-3'
-          : dragOffset.x <= -28
-            ? '-translate-x-4 -rotate-1'
-            : dragOffset.x >= 75
-              ? 'translate-x-10 rotate-3'
-              : dragOffset.x >= 28
-                ? 'translate-x-4 rotate-1'
-                : '';
-
-  const showPassStamp = !exitDirection && dragOffset.x <= -40;
-  const showApplyStamp = !exitDirection && dragOffset.x >= 40;
-
   const stepItems: Array<{ id: 'pick' | 'outreach' | 'apply'; label: string }> = [
     { id: 'pick', label: t.grind.stepPick },
     { id: 'outreach', label: t.grind.stepOutreach },
@@ -438,7 +726,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
     step === 'pick' ? 0 : step === 'outreach' ? 1 : step === 'apply' ? 2 : 3;
 
   return (
-    <section aria-label={t.grind.entryTitle} data-testid="daily-grind-mode" className="pb-6">
+    <section aria-label={t.grind.entryTitle} data-testid="daily-grind-mode" className="overflow-x-clip pb-6">
       {/* Compact Story Mode top progress bar */}
       <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[0.03] px-3.5 py-2.5 backdrop-blur-md sm:px-4 sm:py-3 dark:border-primary/25 dark:bg-primary/[0.04]">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -664,37 +952,62 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
             />
           ) : (
             <div>
-              {/* Card stack container (only wraps the swipeable card + stacked edge) */}
-              <div className="relative">
+              {/* Card stack container (only wraps the swipeable card + stacked preview) */}
+              <div className="relative pt-1 pb-2.5">
                 {nextDeckJob && (
                   <div
+                    ref={nextCardRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 -bottom-2 h-6 rounded-b-xl border border-border/70 bg-card/70"
-                  />
+                    style={{
+                      transform: 'translate3d(0, 10px, 0) scale(0.96)',
+                      opacity: 0.68,
+                    }}
+                    className="pointer-events-none absolute inset-x-0 top-1 bottom-2.5 overflow-hidden rounded-xl border border-border/80 bg-card/90 p-4 shadow-2xs sm:p-5"
+                  >
+                    <div className="flex items-center gap-x-2 text-xs text-muted-foreground">
+                      <span className="font-medium text-primary/80">
+                        {getJobTrackDisplayLabel(nextDeckJob, t)}
+                      </span>
+                      <span>·</span>
+                      <span>{nextDeckJob.workMode}</span>
+                    </div>
+                    <p className="mt-2 truncate font-display text-lg font-semibold tracking-tight text-foreground/85 sm:text-xl">
+                      {nextDeckJob.title}
+                    </p>
+                    <p className="mt-1 truncate text-sm text-muted-foreground">
+                      {nextDeckJob.company} · {nextDeckJob.neighborhood}
+                    </p>
+                  </div>
                 )}
 
                 {/* Active swipeable Tinder-style job card */}
                 <div
+                  key={currentDeckJob.id}
+                  ref={cardRef}
                   data-testid="grind-job-card"
                   onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
-                  className={`relative select-none rounded-xl border border-border bg-card p-4 shadow-xs transition-[transform,opacity] duration-150 ease-out sm:p-5 ${
+                  onClickCapture={handleCardClickCapture}
+                  className={`relative z-10 select-none touch-pan-y rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5 ${
                     isDragging ? 'cursor-grabbing' : 'cursor-grab'
-                  } ${cardTransformClass}`}
+                  }`}
                 >
-                  {/* Drag stamp overlays */}
-                  {showPassStamp && (
-                    <div className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-md border-2 border-muted-foreground/70 bg-background/90 px-3 py-1 font-display text-sm font-bold tracking-wider text-muted-foreground">
-                      {t.grind.passStamp}
-                    </div>
-                  )}
-                  {showApplyStamp && (
-                    <div className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-md border-2 border-primary bg-primary/10 px-3 py-1 font-display text-sm font-bold tracking-wider text-primary">
-                      {t.grind.applyStamp}
-                    </div>
-                  )}
+                  {/* Drag stamp overlays (smoothly faded & scaled in sync with drag) */}
+                  <div
+                    ref={passStampRef}
+                    aria-hidden="true"
+                    style={{ opacity: 0, transform: 'scale(0.86) rotate(12deg)' }}
+                    className="pointer-events-none absolute right-5 top-5 z-20 rounded-md border-2 border-muted-foreground/80 bg-background/95 px-3 py-1 font-display text-sm font-bold tracking-wider text-muted-foreground shadow-xs"
+                  >
+                    {t.grind.passStamp}
+                  </div>
+                  <div
+                    ref={applyStampRef}
+                    aria-hidden="true"
+                    style={{ opacity: 0, transform: 'scale(0.86) rotate(-12deg)' }}
+                    className="pointer-events-none absolute left-5 top-5 z-20 rounded-md border-2 border-primary bg-primary/12 px-3 py-1 font-display text-sm font-bold tracking-wider text-primary shadow-xs backdrop-blur-xs"
+                  >
+                    {t.grind.applyStamp}
+                  </div>
 
                   {/* Quiet top metadata */}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -760,10 +1073,10 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
                     </span>
                   </div>
 
-                  {/* Scrollable job description & requirements */}
+                  {/* Scrollable job description & requirements (horizontal drags still swipe the card) */}
                   <div
-                    data-no-drag="true"
-                    className="mt-3 max-h-[215px] space-y-2.5 overflow-y-auto pr-1.5 text-[13.5px] leading-relaxed text-foreground/90 sm:max-h-[245px]"
+                    data-card-scroll="true"
+                    className="mt-3 max-h-[215px] space-y-2.5 overflow-y-auto overscroll-y-contain touch-pan-y pr-1.5 text-[13.5px] leading-relaxed text-foreground/90 sm:max-h-[245px]"
                   >
                     {(() => {
                       const cleanSummaryPrefix = cardSummary.replace(/\.{2,}$/, '').trim();
@@ -817,7 +1130,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
                     variant="outline"
                     size="lg"
                     data-testid="grind-skip-btn"
-                    onClick={handlePassCard}
+                    onClick={() => handlePassCard()}
                     className="h-10 flex-1 gap-2 rounded-full text-sm sm:h-11 sm:max-w-[210px]"
                   >
                     <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -827,7 +1140,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
                     type="button"
                     size="lg"
                     data-testid="grind-select-btn"
-                    onClick={handleSelectCard}
+                    onClick={() => handleSelectCard()}
                     className="h-10 flex-1 gap-2 rounded-full text-sm sm:h-11 sm:max-w-[240px]"
                   >
                     {t.grind.applyNow}
