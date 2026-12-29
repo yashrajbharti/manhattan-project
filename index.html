@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manhattan Project — Anastasiia's Job Search</title>
+    <meta
+      name="description"
+      content="Personal Manhattan job search workspace for Anastasiia Khalkovska across HR, pharmacy, and project management."
+    />
+    <meta property="og:title" content="Manhattan Project — Anastasiia's Job Search" />
+    <meta
+      property="og:description"
+      content="Personal Manhattan job search workspace for Anastasiia Khalkovska across HR, pharmacy, and project management."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#7C3AED" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Manhattan" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mdesk_theme_v1');
+          var isDark =
+            saved === 'dark' ||
+            (saved !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          }
+          var savedAccent = localStorage.getItem('mdesk_accent_v1') || 'purple';
+          var lightMap = {
+            purple: '#7C3AED',
+            blue: '#2563EB',
+            indigo: '#4F46E5',
+            emerald: '#059669',
+            rose: '#E11D48',
+            amber: '#D97706',
+          };
+          var darkMap = {
+            purple: '#8B5CF6',
+            blue: '#3B82F6',
+            indigo: '#6366F1',
+            emerald: '#10B981',
+            rose: '#F43F5E',
+            amber: '#F59E0B',
+          };
+          var accentHex = (isDark ? darkMap : lightMap)[savedAccent] || (isDark ? '#8B5CF6' : '#7C3AED');
+          document.documentElement.setAttribute('data-accent', lightMap[savedAccent] ? savedAccent : 'purple');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', accentHex);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-background text-foreground antialiased selection:bg-primary/20 selection:text-foreground">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

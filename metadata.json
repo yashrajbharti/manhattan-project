@@ -1,0 +1,6 @@
+{
+  "name": "Manhattan Desk",
+  "description": "Personal Manhattan job search workspace for Anastasiia Khalkovska across HR, pharmacy, and project management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

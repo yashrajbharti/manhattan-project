@@ -1,0 +1,489 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from '../data/defaultResumes';
+import { INITIAL_APPLICATIONS, INITIAL_JOBS } from '../data/initialJobs';
+import {
+  findPlaceholders,
+  generateCommonQA,
+  generateCoverLetter,
+  generateOutreachNote,
+  generateQuickOutreachMessage,
+  scoreTextRelevance,
+  tailorResumeForJob,
+} from './tailor';
+import {
+  applicationsToCsv,
+  buildGoogleMapsUrl,
+  buildManhattanJobBoardLinks,
+  computeApplicationCounts,
+  filterApplications,
+  filterJobs,
+  getInitials,
+  isClosedStatus,
+  resolveLinkedInContactUrl,
+  sortApplications,
+  sortContacts,
+} from './filters';
+import {
+  getJobTrackDisplayLabel,
+  resolveInitialLanguage,
+  resolveInitialTheme,
+  TRANSLATIONS,
+} from './i18n';
+import {
+  DEFAULT_FORM_FILL_FIELDS,
+  mergeFormFillDefaults,
+  resolveFormFillFields,
+} from './formFill';
+import { ACCENT_PRESETS, getAccentThemeColor, resolveInitialAccent } from './accent';
+import { cleanAiPlainText, parseCoverTemplateParts } from './aiClient';
+import { applyResumeStyleToBase } from './tailor';
+import { splitIntoTranslationChunks, translateTexts } from './translateClient';
+import {
+  buildStarterContacts,
+  isNycLocation,
+  LIVE_MANHATTAN_BOARDS,
+} from './liveJobsClient';
+import {
+  classifyJobTrack,
+  extractSalaryRange,
+  parseLinkedInJobPaste,
+  stripHtmlToSections,
+} from './jobParser';
+
+test('default resumes contain concrete numbers and zero bracketed placeholders', () => {
+  for (const track of ['hr', 'pharmacy', 'pm'] as const) {
+    const placeholders = findPlaceholders(DEFAULT_RESUMES[track]);
+    assert.deepEqual(placeholders, [], `Unexpected placeholders in ${track}: ${placeholders.join(', ')}`);
+  }
+  assert.ok(DEFAULT_RESUMES.hr.summary.some((s) => /\d+/.test(s)));
+  assert.ok(DEFAULT_RESUMES.pharmacy.summary.some((s) => /\d+/.test(s)));
+  assert.ok(DEFAULT_RESUMES.pm.summary.some((s) => /\d+/.test(s)));
+});
+
+test('findPlaceholders detects bracketed placeholders when present in custom edits', () => {
+  const sample = {
+    ...DEFAULT_RESUMES.hr,
+    summary: ['Managed [N] caregivers with [X%] compliance'],
+  };
+  const placeholders = findPlaceholders(sample);
+  assert.ok(placeholders.includes('[N]'));
+  assert.ok(placeholders.includes('[X%]'));
+});
+
+test('tailorResumeForJob clones without mutating base and prioritizes matching bullets', () => {
+  const base = DEFAULT_RESUMES.pharmacy;
+  const originalHeadline = base.headline;
+  const originalAbout = base.about;
+  const roJob = INITIAL_JOBS.find((j) => j.id === 'job-ro-ph')!;
+
+  const tailored = tailorResumeForJob(base, roJob);
+  assert.equal(base.headline, originalHeadline);
+  assert.equal(base.about, originalAbout);
+  assert.ok(tailored.headline.includes('Pharmacy Operations'));
+  assert.ok(tailored.about.includes('Ro'));
+  assert.notEqual(tailored.summary, base.summary);
+});
+
+test('scoreTextRelevance rewards multi-word phrase matches over single tokens', () => {
+  const phrase = scoreTextRelevance('Managed drug information and dosing tools', ['drug information', 'tools']);
+  const single = scoreTextRelevance('Managed general office tools', ['drug information', 'tools']);
+  assert.ok(phrase > single);
+});
+
+test('generateCoverLetter interpolates company, role, hiring manager, and respects tone', () => {
+  const job = INITIAL_JOBS.find((j) => j.id === 'job-vns-hr')!;
+  const warm = generateCoverLetter(DEFAULT_RESUMES.hr, job, DEFAULT_COVER_LETTER_TEMPLATE, {
+    tone: 'warm',
+    hiringManager: 'Rachel Morales',
+  });
+  const exec = generateCoverLetter(DEFAULT_RESUMES.hr, job, DEFAULT_COVER_LETTER_TEMPLATE, {
+    tone: 'executive',
+  });
+
+  assert.ok(warm.includes('Dear Rachel Morales,'));
+  assert.ok(warm.includes('VNS Health'));
+  assert.ok(warm.includes('HR Compliance & Onboarding Specialist'));
+  assert.ok(warm.includes('Warm regards,'));
+  assert.ok(exec.includes('Dear Hiring Team,'));
+  assert.ok(exec.includes('Best regards,'));
+});
+
+test('generateCommonQA creates tailored portal answers referencing company and salary', () => {
+  const job = INITIAL_JOBS.find((j) => j.id === 'job-pfizer-pm')!;
+  const qa = generateCommonQA(DEFAULT_RESUMES.pm, job);
+  assert.ok(qa.length >= 6);
+  assert.ok(qa.some((item) => item.answer.includes('Pfizer')));
+  assert.ok(qa.some((item) => item.answer.includes(job.salaryRange)));
+  assert.ok(qa.some((item) => item.answer.includes('No Visa Sponsorship')));
+});
+
+test('generateOutreachNote and generateQuickOutreachMessage create concise self-starter referral messages under 300 chars', () => {
+  for (const job of INITIAL_JOBS) {
+    const sample = generateQuickOutreachMessage(job, 'Anastasiia Khalkovska');
+    assert.ok(sample.length <= 300, `Sample too long (${sample.length}) for ${job.company}`);
+    assert.ok(sample.includes('Anastasiia'));
+    assert.ok(sample.includes(job.company));
+    assert.ok(/self-starter/i.test(sample));
+    assert.ok(/day-to-day/i.test(sample));
+    assert.ok(/referral/i.test(sample));
+    assert.ok(/resume/i.test(sample));
+    assert.ok(!sample.includes('—'), `Unexpected em dash in sample: ${sample}`);
+  }
+  const pmJob = INITIAL_JOBS.find((j) => j.id === 'job-pfizer-pm')!;
+  const pmSample = generateQuickOutreachMessage(pmJob, 'Anastasiia Khalkovska');
+  assert.ok(pmSample.includes('PM with 2+ years'));
+
+  const job = INITIAL_JOBS[0];
+  for (const person of job.contacts) {
+    const note = generateOutreachNote(person, job, 'Anastasiia Khalkovska');
+    assert.ok(note.length <= 300, `Note too long: ${note.length}`);
+    assert.ok(note.includes(job.company));
+    assert.ok(/referral/i.test(note));
+    assert.ok(!note.includes('—'), `Unexpected em dash in note: ${note}`);
+  }
+});
+
+test('filterJobs filters by track, source, search query, and hiddenIds', () => {
+  const pharmacy = filterJobs(INITIAL_JOBS, {
+    track: 'pharmacy',
+    source: 'all',
+    query: '',
+    hiddenIds: [],
+    showHidden: false,
+  });
+  assert.ok(pharmacy.length > 0);
+  assert.ok(pharmacy.every((j) => j.track === 'pharmacy'));
+
+  const hidden = filterJobs(INITIAL_JOBS, {
+    track: 'all',
+    source: 'all',
+    query: '',
+    hiddenIds: ['job-vns-hr'],
+    showHidden: false,
+  });
+  assert.equal(hidden.length, INITIAL_JOBS.length - 1);
+
+  const revealed = filterJobs(INITIAL_JOBS, {
+    track: 'all',
+    source: 'all',
+    query: '',
+    hiddenIds: ['job-vns-hr'],
+    showHidden: true,
+  });
+  assert.equal(revealed.length, INITIAL_JOBS.length);
+
+  const byQuery = filterJobs(INITIAL_JOBS, {
+    track: 'all',
+    source: 'all',
+    query: 'hudson yards',
+    hiddenIds: [],
+    showHidden: false,
+  });
+  assert.ok(byQuery.length >= 1);
+  assert.ok(byQuery.some((j) => j.company === 'Pfizer'));
+});
+
+test('INITIAL_APPLICATIONS seeds all 24 jobs as factual Saved entries and sortApplications pushes Rejected and Withdrawn to the bottom', () => {
+  assert.equal(INITIAL_JOBS.length, 24);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'hr').length, 8);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'pharmacy').length, 8);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'pm').length, 8);
+
+  const counts = computeApplicationCounts(INITIAL_APPLICATIONS);
+  assert.equal(counts.Saved, INITIAL_JOBS.length);
+  assert.equal(counts.total, INITIAL_JOBS.length);
+  assert.equal(counts.Interviewing, 0);
+  assert.equal(counts.Rejected, 0);
+
+  const sorted = sortApplications([
+    { ...INITIAL_APPLICATIONS[0], id: 'r1', status: 'Rejected' },
+    { ...INITIAL_APPLICATIONS[0], id: 's1', status: 'Saved' },
+    { ...INITIAL_APPLICATIONS[0], id: 'w1', status: 'Withdrawn' },
+    { ...INITIAL_APPLICATIONS[0], id: 'i1', status: 'Interviewing' },
+    { ...INITIAL_APPLICATIONS[0], id: 'o1', status: 'Offered' },
+  ]);
+
+  assert.deepEqual(
+    sorted.map((r) => r.status),
+    ['Offered', 'Interviewing', 'Saved', 'Withdrawn', 'Rejected']
+  );
+  assert.equal(isClosedStatus('Rejected'), true);
+  assert.equal(isClosedStatus('Withdrawn'), true);
+  assert.equal(isClosedStatus('Saved'), false);
+});
+
+test('filterApplications and CSV export work accurately', () => {
+  const filtered = filterApplications(INITIAL_APPLICATIONS, {
+    status: 'Saved',
+    track: 'pm',
+    query: 'pfizer',
+  });
+  assert.equal(filtered.length, 1);
+
+  const csv = applicationsToCsv([
+    {
+      ...INITIAL_APPLICATIONS[0],
+      notes: 'Called, said "great fit"',
+    },
+  ]);
+  assert.ok(csv.startsWith('Company,Role,Track,Status'));
+  assert.ok(csv.includes('"Called, said ""great fit"""'));
+});
+
+test('getInitials handles titles and credentials cleanly', () => {
+  assert.equal(getInitials('Dr. Grace Lin, PharmD'), 'GL');
+  assert.equal(getInitials('Rachel Morales'), 'RM');
+});
+
+test('resolveInitialTheme uses system preference by default and respects localStorage overwrite', () => {
+  assert.equal(resolveInitialTheme(null, true), 'dark');
+  assert.equal(resolveInitialTheme(null, false), 'light');
+  assert.equal(resolveInitialTheme('light', true), 'light');
+  assert.equal(resolveInitialTheme('dark', false), 'dark');
+});
+
+test('resolveInitialLanguage detects Ukrainian system locale by default and respects localStorage overwrite', () => {
+  assert.equal(resolveInitialLanguage(null, ['uk-UA', 'en-US']), 'uk');
+  assert.equal(resolveInitialLanguage(null, ['en-US']), 'en');
+  assert.equal(resolveInitialLanguage('en', ['uk-UA']), 'en');
+  assert.equal(resolveInitialLanguage('uk', ['en-US']), 'uk');
+  assert.equal(TRANSLATIONS.en.brandName, 'Manhattan Project');
+  assert.equal(TRANSLATIONS.uk.nav.jobs, 'Вакансії');
+});
+
+test('resolveFormFillFields applies job override > saved profile default > job auto fallback', () => {
+  const job = INITIAL_JOBS.find((j) => j.id === 'job-vns-hr')!;
+  const base = DEFAULT_FORM_FILL_FIELDS.map((f) =>
+    f.id === 'ff-street' ? { ...f, value: '123 Ocean Ave' } : { ...f }
+  );
+
+  const resolved = resolveFormFillFields(base, job, {
+    'ff-salary': '$80,000 target',
+  });
+
+  const salary = resolved.find((r) => r.field.id === 'ff-salary')!;
+  assert.equal(salary.source, 'job_override');
+  assert.equal(salary.value, '$80,000 target');
+
+  const source = resolved.find((r) => r.field.id === 'ff-source')!;
+  assert.equal(source.source, 'job_auto');
+  assert.equal(source.value, 'LinkedIn');
+
+  const street = resolved.find((r) => r.field.id === 'ff-street')!;
+  assert.equal(street.source, 'profile_default');
+  assert.equal(street.value, '123 Ocean Ave');
+
+  const zip = resolved.find((r) => r.field.id === 'ff-zip')!;
+  assert.equal(zip.source, 'empty');
+  assert.equal(zip.value, '');
+
+  const merged = mergeFormFillDefaults([
+    ...base,
+    { id: 'ff-custom-1', label: 'License #', value: 'NY-123', placeholder: '', category: 'custom', isCustom: true },
+  ]);
+  assert.ok(merged.some((f) => f.id === 'ff-custom-1' && f.value === 'NY-123'));
+});
+
+test('Manager track includes Project, Product, and Program Manager roles', () => {
+  assert.equal(TRANSLATIONS.en.tracks.pm, 'Manager');
+  assert.equal(TRANSLATIONS.uk.tracks.pm, 'Менеджер');
+  const managerJobs = INITIAL_JOBS.filter((j) => j.track === 'pm');
+  assert.ok(managerJobs.some((j) => /Product Manager/i.test(j.title)));
+  assert.ok(managerJobs.some((j) => /Program Manager/i.test(j.title)));
+  assert.ok(managerJobs.some((j) => /Project Manager/i.test(j.title)));
+});
+
+test('sortContacts moves messaged contacts to the end stably and resolveLinkedInContactUrl builds working role search links', () => {
+  const contacts = [
+    { id: 'a', name: 'Alice', role: 'HR Manager, Ops', linkedinUrl: 'https://www.linkedin.com/search/results/people/?keywords=Alice' },
+    { id: 'b', name: 'Bob', role: 'Recruiter', linkedinUrl: 'https://www.linkedin.com/in/bob-recruiter' },
+    { id: 'c', name: 'Cara', role: 'Director', linkedinUrl: '' },
+  ];
+
+  const sorted = sortContacts(contacts, ['a']);
+  assert.deepEqual(
+    sorted.map((c) => c.id),
+    ['b', 'c', 'a']
+  );
+
+  // Direct profile link stays untouched
+  assert.equal(resolveLinkedInContactUrl(contacts[1], 'VNS Health'), 'https://www.linkedin.com/in/bob-recruiter');
+  // Starter search link targets actual role + company + New York
+  const roleUrl = resolveLinkedInContactUrl(contacts[0], 'VNS Health');
+  assert.ok(roleUrl.includes('linkedin.com/search/results/people/?keywords='));
+  assert.ok(decodeURIComponent(roleUrl).includes('HR Manager VNS Health New York'));
+});
+
+test('resolveInitialAccent defaults to purple and validates stored presets', () => {
+  assert.equal(resolveInitialAccent(null), 'purple');
+  assert.equal(resolveInitialAccent('invalid-color'), 'purple');
+  assert.equal(resolveInitialAccent('emerald'), 'emerald');
+  assert.ok(ACCENT_PRESETS.length >= 6);
+});
+
+test('Unhide copy, Google Maps link builder, and live Manhattan job board links work cleanly', () => {
+  assert.equal(TRANSLATIONS.en.jobs.restore, 'Unhide');
+  assert.equal(TRANSLATIONS.en.detail.restoreListing, 'Unhide listing');
+
+  const mapUrl = buildGoogleMapsUrl('VNS Health', '220 East 42nd St, New York, NY 10017');
+  assert.ok(mapUrl.startsWith('https://www.google.com/maps/search/?api=1&query='));
+  assert.ok(decodeURIComponent(mapUrl).includes('VNS Health, 220 East 42nd St'));
+
+  const boards = buildManhattanJobBoardLinks('pharmacy');
+  assert.equal(boards.length, 3);
+  assert.ok(boards.every((b) => b.url.startsWith('https://')));
+  assert.ok(decodeURIComponent(boards[0].url).includes('Manhattan, NY'));
+  assert.ok(decodeURIComponent(boards[0].url).includes('Pharmacy'));
+
+  // Built In NYC has no OR operator — verify clean single-role Project Manager query
+  const builtinAll = buildManhattanJobBoardLinks('all').find((b) => b.name === 'Built In NYC')!;
+  const builtinPm = buildManhattanJobBoardLinks('pm').find((b) => b.name === 'Built In NYC')!;
+  assert.equal(builtinAll.url, 'https://www.builtinnyc.com/jobs?search=Project%20Manager');
+  assert.equal(builtinPm.url, 'https://www.builtinnyc.com/jobs?search=Project%20Manager');
+  assert.ok(!builtinAll.url.includes('OR'));
+});
+
+test('in-browser AI output parsing, cover letter placeholder copy, and ResumeTailorStyle presets work cleanly', () => {
+  assert.ok(/company name/i.test(TRANSLATIONS.en.resumes.templateAiPlaceholder));
+  assert.ok(/role/i.test(TRANSLATIONS.en.resumes.templateAiPlaceholder));
+  assert.ok(/experience/i.test(TRANSLATIONS.en.resumes.templateAiPlaceholder));
+
+  assert.equal(
+    cleanAiPlainText('Here is the revised paragraph:\n"Healthcare PM with 2+ years experience."'),
+    'Healthcare PM with 2+ years experience.'
+  );
+
+  const parsed = parseCoverTemplateParts(
+    'OPENING: I am excited to apply for the Product Manager role at Pfizer.\nCLOSING: Based in Brooklyn and ready to start.\nSIGNOFF: Warm regards,',
+    DEFAULT_COVER_LETTER_TEMPLATE
+  );
+  assert.equal(parsed.openingStyle, 'I am excited to apply for the Product Manager role at Pfizer.');
+  assert.equal(parsed.closingLine, 'Based in Brooklyn and ready to start.');
+  assert.equal(parsed.signOff, 'Warm regards,');
+
+  const job = INITIAL_JOBS.find((j) => j.id === 'job-pfizer-pm')!;
+  const concise = tailorResumeForJob(DEFAULT_RESUMES.pm, job, 'concise');
+  assert.ok(concise.summary.length <= 3);
+  assert.ok(concise.experience.every((e) => e.bullets.length <= 3));
+
+  const keywordsStyled = tailorResumeForJob(DEFAULT_RESUMES.pm, job, 'keywords');
+  assert.ok(/Pharma/i.test(keywordsStyled.headline));
+  assert.ok(!/project manager \| project manager/i.test(keywordsStyled.headline));
+
+  const baseConcise = applyResumeStyleToBase(DEFAULT_RESUMES.hr, 'concise');
+  assert.ok(baseConcise.summary.length <= 3);
+});
+
+test('jobParser classifies tracks accurately, excludes engineers, extracts salaries, and parses LinkedIn pastes', () => {
+  assert.equal(classifyJobTrack('Lead Product Manager (Clinical Workflows)'), 'pm');
+  assert.equal(classifyJobTrack('HRIS Program Manager, Integrations'), 'hr');
+  assert.equal(classifyJobTrack('Specialty Pharmacy Operations Coordinator'), 'pharmacy');
+  assert.equal(classifyJobTrack('Senior Software Engineer, Backend'), null);
+  assert.equal(classifyJobTrack('Account Executive, Enterprise'), null);
+
+  assert.equal(extractSalaryRange('Base salary range: $115,000 - $145,000 per year'), '$115,000–$145,000');
+  assert.equal(extractSalaryRange('Target comp $95K - $115K'), '$95,000–$115,000');
+  assert.equal(extractSalaryRange('No comp listed'), 'See posting');
+
+  const htmlParsed = stripHtmlToSections(
+    '<p>Join our Manhattan clinical product team to deliver provider workflows.</p><ul><li>3+ years of product management experience in healthcare.</li></ul>'
+  );
+  assert.ok(htmlParsed.summary.includes('Manhattan clinical product team'));
+  assert.equal(htmlParsed.requirements.length, 1);
+
+  const pasted = parseLinkedInJobPaste(`
+    Associate Product Manager
+    Oscar Health · SoHo, New York, NY (Hybrid)
+    $110,000 - $135,000 / yr
+    https://www.linkedin.com/jobs/view/123456789
+    Own patient onboarding workflows and cross-functional releases in Manhattan.
+    • 2+ years of product or project management experience in healthcare.
+  `);
+  assert.equal(pasted.title, 'Associate Product Manager');
+  assert.equal(pasted.company, 'Oscar Health');
+  assert.equal(pasted.track, 'pm');
+  assert.equal(pasted.neighborhood, 'SoHo');
+  assert.equal(pasted.workMode, 'Hybrid');
+  assert.equal(pasted.salaryRange, '$110,000–$135,000');
+  assert.equal(pasted.source, 'LinkedIn');
+  assert.equal(pasted.requirements.length, 1);
+});
+
+test('getJobTrackDisplayLabel resolves specific manager subtypes and subtitle reflects Project* note', () => {
+  assert.equal(
+    getJobTrackDisplayLabel({ track: 'pm', title: 'Sr. Product Manager' }, TRANSLATIONS.en),
+    'Product Manager'
+  );
+  assert.equal(
+    getJobTrackDisplayLabel({ track: 'pm', title: 'Healthcare Program Manager' }, TRANSLATIONS.en),
+    'Program Manager'
+  );
+  assert.equal(
+    getJobTrackDisplayLabel({ track: 'pm', title: 'Clinical Operations Project Manager' }, TRANSLATIONS.en),
+    'Project Manager'
+  );
+  assert.equal(
+    getJobTrackDisplayLabel({ track: 'pm', title: 'Clinical Operations Manager' }, TRANSLATIONS.en),
+    'Operations Manager'
+  );
+  assert.equal(
+    getJobTrackDisplayLabel({ track: 'hr', title: 'HR Compliance Specialist' }, TRANSLATIONS.en),
+    'HR & Compliance'
+  );
+  assert.equal(
+    TRANSLATIONS.en.jobs.subtitle,
+    'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager) for Anastasiia Khalkovska. Open any role to tailor her resume, draft a cover letter, or reach out. Project manager roles are more tied to actual experience.'
+  );
+});
+
+test('splitIntoTranslationChunks splits long job descriptions along sentence boundaries within limit', () => {
+  const shortChunks = splitIntoTranslationChunks('Own onboarding documentation for Manhattan staff.', 420);
+  assert.equal(shortChunks.length, 1);
+
+  const longPara = [
+    'We are building the next-generation healthcare operations platform in Manhattan for clinics and hospitals.',
+    'You will coordinate onboarding compliance, I-9 and E-Verify audits, and state DOH licensing workflows.',
+    'You will also partner closely with clinical leadership, pharmacy operations, and people partners every week.',
+    'Candidates with strong organizational skills and healthcare compliance background thrive in this role.',
+  ].join(' ');
+  const chunks = splitIntoTranslationChunks(longPara, 220);
+  assert.ok(chunks.length >= 2);
+  for (const chunk of chunks) {
+    assert.ok(chunk.length <= 220, `chunk exceeded limit: ${chunk.length}`);
+  }
+  assert.equal(chunks.join(' '), longPara);
+});
+
+test('getAccentThemeColor resolves light/dark accent hex for meta theme-color and Ukraine uses UA label', () => {
+  assert.equal(getAccentThemeColor('purple', 'light'), '#7C3AED');
+  assert.equal(getAccentThemeColor('purple', 'dark'), '#8B5CF6');
+  assert.equal(getAccentThemeColor('emerald', 'light'), '#059669');
+  assert.equal(getAccentThemeColor('rose', 'dark'), '#F43F5E');
+  assert.equal(TRANSLATIONS.en.detail.showUkrainian, 'Translate to UA');
+  assert.equal(TRANSLATIONS.uk.detail.showUkrainian, 'Переклад (UA)');
+});
+
+test('client-side liveJobsClient validates NYC locations, board configs, and starter contacts', async () => {
+  assert.equal(isNycLocation('New York, NY'), true);
+  assert.equal(isNycLocation('Manhattan - Hybrid'), true);
+  assert.equal(isNycLocation('Brooklyn, NY'), true);
+  assert.equal(isNycLocation('Rochester, NY'), false);
+  assert.equal(isNycLocation('San Francisco, CA'), false);
+  assert.ok(LIVE_MANHATTAN_BOARDS.length >= 20);
+  assert.ok(LIVE_MANHATTAN_BOARDS.every((b) => b.ats === 'greenhouse' || b.ats === 'ashby'));
+
+  const contacts = buildStarterContacts('Oscar Health', 'hr', 'test-oscar');
+  assert.equal(contacts.length, 2);
+  assert.ok(contacts[0].linkedinUrl.includes('Oscar%20Health'));
+
+  const sameLang = await translateTexts(['Hello Manhattan'], 'en', 'en');
+  assert.deepEqual(sameLang, ['Hello Manhattan']);
+});
+
+
+
+
+
+
+

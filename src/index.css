@@ -1,0 +1,367 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #F8F8FA;
+  --foreground: #111318;
+  --card: #FFFFFF;
+  --card-foreground: #111318;
+  --popover: #FFFFFF;
+  --popover-foreground: #111318;
+  --primary: #7C3AED;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F3F2F8;
+  --secondary-foreground: #111318;
+  --muted: #F3F2F8;
+  --muted-foreground: #5B6170;
+  --accent: #F3EEFF;
+  --accent-foreground: #6D28D9;
+  --destructive: #DC2626;
+  --border: #E5E5EE;
+  --input: #D4D4E0;
+  --ring: #7C3AED;
+  --radius: 0.55rem;
+}
+
+.dark {
+  --background: #0e1012;
+  --foreground: #F3F4F6;
+  --card: #15181C;
+  --card-foreground: #F3F4F6;
+  --popover: #181C21;
+  --popover-foreground: #F3F4F6;
+  --primary: #8B5CF6;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1D2127;
+  --secondary-foreground: #F3F4F6;
+  --muted: #1B1F25;
+  --muted-foreground: #9CA3AF;
+  --accent: #251E38;
+  --accent-foreground: #C4B5FD;
+  --destructive: #EF4444;
+  --border: #252930;
+  --input: #2F343D;
+  --ring: #A78BFA;
+}
+
+/* Dynamic accent color presets (Light + Dark) */
+:root[data-accent="blue"] {
+  --primary: #2563EB;
+  --ring: #2563EB;
+  --accent: #EFF6FF;
+  --accent-foreground: #1D4ED8;
+}
+.dark[data-accent="blue"] {
+  --primary: #3B82F6;
+  --ring: #60A5FA;
+  --accent: #172554;
+  --accent-foreground: #93C5FD;
+}
+
+:root[data-accent="indigo"] {
+  --primary: #4F46E5;
+  --ring: #4F46E5;
+  --accent: #EEF2FF;
+  --accent-foreground: #4338CA;
+}
+.dark[data-accent="indigo"] {
+  --primary: #6366F1;
+  --ring: #818CF8;
+  --accent: #1E1B4B;
+  --accent-foreground: #A5B4FC;
+}
+
+:root[data-accent="emerald"] {
+  --primary: #059669;
+  --ring: #059669;
+  --accent: #ECFDF5;
+  --accent-foreground: #047857;
+}
+.dark[data-accent="emerald"] {
+  --primary: #10B981;
+  --ring: #34D399;
+  --accent: #064E3B;
+  --accent-foreground: #6EE7B7;
+}
+
+:root[data-accent="rose"] {
+  --primary: #E11D48;
+  --ring: #E11D48;
+  --accent: #FFF1F2;
+  --accent-foreground: #BE123C;
+}
+.dark[data-accent="rose"] {
+  --primary: #F43F5E;
+  --ring: #FB7185;
+  --accent: #4C0519;
+  --accent-foreground: #FDA4AF;
+}
+
+:root[data-accent="amber"] {
+  --primary: #D97706;
+  --ring: #D97706;
+  --accent: #FFFBEB;
+  --accent-foreground: #B45309;
+}
+.dark[data-accent="amber"] {
+  --primary: #F59E0B;
+  --ring: #FBBF24;
+  --accent: #451A03;
+  --accent-foreground: #FCD34D;
+}
+
+@theme inline {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-brand: var(--primary);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+/* Sleek global accent-colored custom scrollbar (page, dialogs, textareas, tables, chip rows) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 34%, transparent) transparent;
+}
+
+.dark * {
+  scrollbar-color: color-mix(in srgb, var(--primary) 42%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--primary) 30%, transparent);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 150ms ease;
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--primary) 38%, transparent);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--primary) 82%, transparent);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Even slimmer horizontal scrollbar for LinkedIn outreach chip rows */
+.chips-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+/* Lively, richly saturated Leaflet map container & tile styling */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: #DDEBF8;
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .leaflet-container {
+  background-color: #0F172A;
+  background-image:
+    linear-gradient(to right, rgba(139, 92, 246, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 92, 246, 0.12) 1px, transparent 1px);
+}
+
+.leaflet-tile-pane {
+  filter: saturate(1.12) contrast(1.03) brightness(1.01);
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(192deg) saturate(1.12) brightness(0.88) contrast(1.04);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+  padding: 0;
+}
+
+.leaflet-popup-tip {
+  background: var(--popover);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.4;
+}
+
+.job-map-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.dark .job-map-pin {
+  border-color: #0e1012;
+}
+
+.job-map-pin:hover,
+.job-map-pin--active {
+  transform: translateY(-2px) scale(1.07);
+  z-index: 1000 !important;
+}
+
+/* AI tailoring gradient shimmer & reveal transition over resume / letter */
+@keyframes ai-gradient-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes ai-scan-line {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(320%);
+    opacity: 0;
+  }
+}
+
+@keyframes ai-reveal-sweep {
+  0% {
+    opacity: 0.85;
+    transform: translateY(-12%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+}
+
+.ai-shimmer-overlay {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--primary) 16%, transparent) 0%,
+    color-mix(in srgb, var(--primary) 34%, #EC4899 18%) 35%,
+    color-mix(in srgb, #38BDF8 26%, var(--primary) 22%) 68%,
+    color-mix(in srgb, var(--primary) 14%, transparent) 100%
+  );
+  background-size: 240% 240%;
+  animation: ai-gradient-sweep 2.2s ease-in-out infinite;
+}
+
+.ai-scan-beam {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--primary) 35%, transparent) 50%,
+    transparent 100%
+  );
+  animation: ai-scan-line 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.ai-reveal-flash {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 34%, transparent) 0%,
+    color-mix(in srgb, #38BDF8 20%, var(--primary) 16%) 45%,
+    transparent 100%
+  );
+  animation: ai-reveal-sweep 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #111318 !important;
+  }
+}
