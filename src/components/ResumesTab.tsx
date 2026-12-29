@@ -153,7 +153,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       {/* Selector & action bar */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
         <div
-          className="inline-flex flex-wrap items-center gap-0.5 rounded-md bg-muted p-0.5"
+          className="chips-scroll flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-muted p-0.5 sm:inline-flex sm:w-auto"
           role="tablist"
           aria-label="Select base document"
         >

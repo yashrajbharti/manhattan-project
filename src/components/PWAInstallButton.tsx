@@ -33,7 +33,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ t }) => {
           size="sm"
           data-testid="pwa-install-btn"
           onClick={() => void install()}
-          className="h-8 gap-1.5 border-primary/25 bg-primary/[0.04] px-2.5 text-xs font-medium text-primary hover:bg-primary/[0.1] hover:text-primary"
+          className="h-8 w-8 shrink-0 gap-1.5 border-primary/25 bg-primary/[0.04] px-0 text-xs font-medium text-primary hover:bg-primary/[0.1] hover:text-primary md:w-auto md:px-2.5"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden md:inline">{t.actions.installApp}</span>
@@ -52,7 +52,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ t }) => {
             size="sm"
             data-testid="pwa-ios-install-btn"
             onClick={() => setShowIOSGuide(true)}
-            className="h-8 gap-1.5 border-primary/25 bg-primary/[0.04] px-2.5 text-xs font-medium text-primary hover:bg-primary/[0.1] hover:text-primary"
+            className="h-8 w-8 shrink-0 gap-1.5 border-primary/25 bg-primary/[0.04] px-0 text-xs font-medium text-primary hover:bg-primary/[0.1] hover:text-primary md:w-auto md:px-2.5"
           >
             <Share className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden md:inline">{t.actions.installApp}</span>

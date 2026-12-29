@@ -884,7 +884,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
         {/* Right column: Tailored application kit */}
         <div className="rounded-lg border border-border bg-card">
           <div
-            className="flex items-center gap-6 overflow-x-auto border-b border-border px-5"
+            className="chips-scroll flex items-center gap-4 overflow-x-auto border-b border-border px-3 sm:gap-6 sm:px-5"
             role="tablist"
             aria-label="Application kit sections"
           >
@@ -904,7 +904,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setKitTab(tabItem.id)}
-                  className={`border-b-2 py-3.5 text-sm font-medium whitespace-nowrap shrink-0 ${
+                  className={`border-b-2 py-3 text-[13px] font-medium whitespace-nowrap shrink-0 sm:py-3.5 sm:text-sm ${
                     active
                       ? 'border-primary text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground'

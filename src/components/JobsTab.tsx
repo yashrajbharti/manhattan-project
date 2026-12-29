@@ -176,7 +176,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Track segmented filter */}
           <div
-            className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-muted p-0.5"
+            className="chips-scroll flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-muted p-0.5 sm:inline-flex sm:w-auto"
             role="group"
             aria-label="Filter by career track"
           >
@@ -188,7 +188,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTrack(opt.value)}
-                  className={`rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  className={`rounded-sm px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors sm:px-3 ${
                     active
                       ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'

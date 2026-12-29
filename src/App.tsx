@@ -116,13 +116,13 @@ function readInitialAccent(): AccentColor {
 
 const ManhattanBrandIcon: React.FC = () => (
   <span
-    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs"
+    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs sm:h-8 sm:w-8"
     aria-hidden="true"
   >
     <svg
       viewBox="0 0 24 24"
       fill="none"
-      className="h-4.5 w-4.5"
+      className="h-4 w-4 sm:h-4.5 sm:w-4.5"
       xmlns="http://www.w3.org/2000/svg"
     >
       {/* Stylized Manhattan skyline / spire mark */}
@@ -585,19 +585,21 @@ export function App() {
       <div className="min-h-screen bg-background text-foreground transition-colors duration-150">
         {/* Clean top bar: Brand mark + Language + Theme + Primary action */}
         <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
             <button
               type="button"
               onClick={() => switchTab('jobs')}
-              className="inline-flex items-center gap-2 text-left whitespace-nowrap shrink-0 sm:gap-2.5"
+              aria-label={t.brandName}
+              className="inline-flex min-w-0 items-center gap-1.5 text-left whitespace-nowrap sm:shrink-0 sm:gap-2.5"
             >
               <ManhattanBrandIcon />
-              <span className="font-display text-[15px] font-bold tracking-tight text-foreground sm:text-[17px]">
-                {t.brandName}
+              <span className="truncate font-display text-[15px] font-bold tracking-tight text-foreground sm:text-[17px]">
+                <span className="hidden min-[380px]:inline sm:hidden">Manhattan</span>
+                <span className="hidden sm:inline">{t.brandName}</span>
               </span>
             </button>
 
-            <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <AppSelect<AppLanguage>
                 value={lang}
                 onValueChange={handleLanguageChange}
@@ -613,7 +615,7 @@ export function App() {
                     </span>
                   </>
                 }
-                triggerClassName="h-8 gap-1 rounded-lg border-border bg-background px-2 text-xs font-medium sm:gap-1.5 sm:px-2.5 dark:bg-card"
+                triggerClassName="h-8 gap-1 rounded-lg border-border bg-background px-1.5 text-xs font-medium sm:gap-1.5 sm:px-2.5 dark:bg-card"
                 contentClassName="min-w-[140px]"
                 options={[
                   { value: 'en', label: 'EN · English' },
@@ -738,7 +740,7 @@ export function App() {
           aria-label="Primary sections"
           role="tablist"
           data-testid="floating-bottom-nav"
-          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full border border-white/65 bg-white/40 p-1.5 ring-1 ring-black/[0.06] shadow-[0_14px_38px_-6px_rgba(15,23,42,0.18),0_2px_10px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.06)] backdrop-blur-[4px] backdrop-saturate-[1.6] transition-all dark:border-white/[0.08] dark:bg-[#13161b]/46 dark:ring-0 dark:shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
+          className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full border border-white/65 bg-white/40 p-1.5 ring-1 ring-black/[0.06] shadow-[0_14px_38px_-6px_rgba(15,23,42,0.18),0_2px_10px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.06)] backdrop-blur-[4px] backdrop-saturate-[1.6] transition-all dark:border-white/[0.08] dark:bg-[#13161b]/46 dark:ring-0 dark:shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
         >
           <span
             aria-hidden="true"
@@ -753,7 +755,7 @@ export function App() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => switchTab(tab.id)}
-                className={`relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 sm:px-5 sm:text-[13px] ${
+                className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 sm:gap-2 sm:px-5 sm:text-[13px] ${
                   isActive
                     ? 'bg-primary/88 text-primary-foreground shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--primary)_50%,transparent),inset_0_1px_0_rgba(255,255,255,0.42)] backdrop-blur-md dark:bg-primary/82 dark:shadow-[0_4px_12px_-3px_color-mix(in_srgb,var(--primary)_30%,transparent),inset_0_1px_0_rgba(255,255,255,0.15)]'
                     : 'text-foreground/80 hover:bg-black/[0.06] hover:text-foreground dark:text-white/75 dark:hover:bg-white/[0.08] dark:hover:text-white'
