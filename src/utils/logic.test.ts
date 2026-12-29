@@ -45,6 +45,13 @@ import {
   LIVE_MANHATTAN_BOARDS,
 } from './liveJobsClient';
 import {
+  buildGrindDeck,
+  countAppliedToday,
+  getDailyGrindStatus,
+  getGrindEmptyReason,
+  normalizeDailyGrindRecord,
+} from './dailyGrind';
+import {
   classifyJobTrack,
   extractSalaryRange,
   parseLinkedInJobPaste,
@@ -479,6 +486,121 @@ test('client-side liveJobsClient validates NYC locations, board configs, and sta
 
   const sameLang = await translateTexts(['Hello Manhattan'], 'en', 'en');
   assert.deepEqual(sameLang, ['Hello Manhattan']);
+});
+
+test('Daily Grind deck moves skipped jobs to the back without hiding them and tracks daily goals accurately', () => {
+  const today = '2026-12-29';
+  const fresh = normalizeDailyGrindRecord({ date: '2026-12-28', goal: 5, completedJobIds: ['a'] }, today);
+  assert.equal(fresh.date, today);
+  assert.equal(fresh.goal, 5);
+  assert.deepEqual(fresh.completedJobIds, []);
+
+  const sameDay = normalizeDailyGrindRecord({ date: today, goal: 3, completedJobIds: ['job-1', 'job-1'] }, today);
+  assert.deepEqual(sameDay.completedJobIds, ['job-1']);
+
+  const deckInitial = buildGrindDeck(INITIAL_JOBS, {
+    hiddenIds: [],
+    applications: INITIAL_APPLICATIONS,
+    passedIds: [],
+    track: 'all',
+  });
+  assert.equal(deckInitial.length, INITIAL_JOBS.length);
+  const firstId = deckInitial[0].id;
+  const secondId = deckInitial[1].id;
+
+  // Passing the first card moves it to the back — it is NOT deleted or hidden
+  const deckAfterPass = buildGrindDeck(INITIAL_JOBS, {
+    hiddenIds: [],
+    applications: INITIAL_APPLICATIONS,
+    passedIds: [firstId],
+    track: 'all',
+  });
+  assert.equal(deckAfterPass.length, INITIAL_JOBS.length);
+  assert.equal(deckAfterPass[0].id, secondId);
+  assert.equal(deckAfterPass[deckAfterPass.length - 1].id, firstId);
+
+  // Applying to a job removes it from the deck and increments today's count
+  const appliedApps = INITIAL_APPLICATIONS.map((a) =>
+    a.jobId === firstId ? { ...a, status: 'Applied' as const, dateApplied: today } : a
+  );
+  const deckAfterApply = buildGrindDeck(INITIAL_JOBS, {
+    hiddenIds: [firstId],
+    applications: appliedApps,
+    passedIds: [],
+    track: 'all',
+  });
+  assert.equal(deckAfterApply.length, INITIAL_JOBS.length - 1);
+  assert.equal(deckAfterApply.some((j) => j.id === firstId), false);
+
+  const count = countAppliedToday(
+    { date: today, goal: 3, completedJobIds: [firstId] },
+    appliedApps,
+    today
+  );
+  assert.equal(count, 1);
+
+  assert.deepEqual(getDailyGrindStatus(2, 3), {
+    completed: 2,
+    goal: 3,
+    remaining: 1,
+    goalReached: false,
+    progressPct: 67,
+  });
+  assert.deepEqual(getDailyGrindStatus(3, 3), {
+    completed: 3,
+    goal: 3,
+    remaining: 0,
+    goalReached: true,
+    progressPct: 100,
+  });
+  assert.deepEqual(getDailyGrindStatus(10, 3), {
+    completed: 10,
+    goal: 3,
+    remaining: 0,
+    goalReached: true,
+    progressPct: 100,
+  });
+});
+
+test('getGrindEmptyReason classifies no_jobs, track_empty, and all_done accurately', () => {
+  assert.equal(
+    getGrindEmptyReason([], { hiddenIds: [], applications: [], track: 'all' }),
+    'no_jobs'
+  );
+
+  // Hide all pharmacy jobs while HR/PM jobs remain -> track_empty for pharmacy
+  const pharmacyIds = INITIAL_JOBS.filter((j) => j.track === 'pharmacy').map((j) => j.id);
+  assert.equal(
+    getGrindEmptyReason(INITIAL_JOBS, {
+      hiddenIds: pharmacyIds,
+      applications: [],
+      track: 'pharmacy',
+    }),
+    'track_empty'
+  );
+
+  // Hide all jobs -> all_done even when filtered by a specific track
+  const allIds = INITIAL_JOBS.map((j) => j.id);
+  assert.equal(
+    getGrindEmptyReason(INITIAL_JOBS, {
+      hiddenIds: allIds,
+      applications: [],
+      track: 'pharmacy',
+    }),
+    'all_done'
+  );
+
+  // Both EN and UA empty-state labels are populated
+  for (const dict of [TRANSLATIONS.en, TRANSLATIONS.uk]) {
+    assert.ok(dict.jobs.emptyNoneTitle.length > 0);
+    assert.ok(dict.jobs.mapEmptyTitle.length > 0);
+    assert.ok(dict.detail.noContactsTitle.length > 0);
+    assert.ok(dict.detail.emptyQaTitle.length > 0);
+    assert.ok(dict.detail.emptyFormFillTitle.length > 0);
+    assert.ok(dict.grind.emptyAllDoneTitle.length > 0);
+    assert.ok(dict.grind.outreachEmptyTitle('Pfizer').includes('Pfizer'));
+    assert.ok(dict.resumes.sections.emptyExperience.length > 0);
+  }
 });
 
 

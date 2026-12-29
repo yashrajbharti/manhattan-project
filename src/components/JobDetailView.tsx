@@ -8,15 +8,18 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Languages,
   Loader2,
   MapPin,
+  MessageSquarePlus,
   Plus,
   RefreshCw,
   RotateCcw,
   Sparkles,
   Trash2,
   UserPlus,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +72,7 @@ import {
   type TranslatedJobContent,
 } from '../utils/translateClient';
 import { AppSelect } from './AppSelect';
+import { EmptyState } from './EmptyState';
 import { FormFillPanel } from './FormFillPanel';
 import { IconTooltip } from './IconTooltip';
 import { ResumeEditorForm } from './ResumeEditorForm';
@@ -86,6 +90,9 @@ interface JobDetailViewProps {
   focusContactId?: string;
   lang: AppLanguage;
   t: Dictionary;
+  storyMode?: boolean;
+  storyBackLabel?: string;
+  storyCompleteLabel?: string;
   onUpdateWorkspace: (jobId: string, next: JobWorkspaceState) => void;
   onUpdateBaseFormFillFields: (next: FormFillField[]) => void;
   onMarkApplied: (job: JobListing, resumeUsed: string) => void;
@@ -106,6 +113,9 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
   focusContactId,
   lang,
   t,
+  storyMode = false,
+  storyBackLabel,
+  storyCompleteLabel,
   onUpdateWorkspace,
   onUpdateBaseFormFillFields,
   onMarkApplied,
@@ -430,7 +440,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            {t.detail.backToJobs}
+            {storyBackLabel ?? t.detail.backToJobs}
           </button>
           <h1 className="mt-1.5 font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             {job.title}
@@ -467,29 +477,32 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => onToggleHide(job.id)} className="text-xs">
-            {isHidden ? (
-              <>
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.detail.restoreListing}
-              </>
-            ) : (
-              <>
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.detail.hideListing}
-              </>
-            )}
-          </Button>
+          {!storyMode && (
+            <Button variant="outline" size="sm" onClick={() => onToggleHide(job.id)} className="text-xs">
+              {isHidden ? (
+                <>
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.detail.restoreListing}
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.detail.hideListing}
+                </>
+              )}
+            </Button>
+          )}
 
           {canMarkApplied && (
             <Button
               variant="outline"
               size="sm"
+              data-testid={storyMode ? 'story-mark-applied-btn' : undefined}
               onClick={() => onMarkApplied(job, resumeLabelForTracker)}
               className="text-xs"
             >
               <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              {t.detail.markAppliedHide}
+              {storyCompleteLabel ?? t.detail.markAppliedHide}
             </Button>
           )}
 
@@ -593,30 +606,57 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
             {translateError && lang === 'uk' && (
               <p className="mt-2 text-xs text-muted-foreground">{translateError}</p>
             )}
-            <div
-              data-testid="job-description-body"
-              className={`mt-3 space-y-2.5 text-sm leading-relaxed text-foreground/85 transition-opacity ${
-                translatingJob ? 'opacity-60' : 'opacity-100'
-              }`}
-            >
-              {activeDescription.map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
-            </div>
-            {activeRequirements.length > 0 && (
-              <div className="mt-4 border-t border-border/70 pt-4">
-                <h3 className="text-xs font-semibold text-foreground">{t.detail.requirements}</h3>
-                <ul
-                  data-testid="job-requirements-list"
-                  className={`mt-2 list-disc space-y-1.5 pl-4 text-sm text-foreground/85 transition-opacity ${
+            {activeDescription.length === 0 && activeRequirements.length === 0 ? (
+              <EmptyState
+                compact
+                dashed
+                testId="job-description-empty"
+                className="mt-4"
+                icon={<FileText className="h-4 w-4" />}
+                title={t.detail.noDescriptionTitle}
+                description={t.detail.noDescriptionDesc}
+                actions={
+                  job.applyUrl ? (
+                    <a
+                      href={job.applyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    >
+                      {t.detail.viewOriginalPosting}
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <>
+                <div
+                  data-testid="job-description-body"
+                  className={`mt-3 space-y-2.5 text-sm leading-relaxed text-foreground/85 transition-opacity ${
                     translatingJob ? 'opacity-60' : 'opacity-100'
                   }`}
                 >
-                  {activeRequirements.map((req, i) => (
-                    <li key={i}>{req}</li>
+                  {activeDescription.map((para, i) => (
+                    <p key={i}>{para}</p>
                   ))}
-                </ul>
-              </div>
+                </div>
+                {activeRequirements.length > 0 && (
+                  <div className="mt-4 border-t border-border/70 pt-4">
+                    <h3 className="text-xs font-semibold text-foreground">{t.detail.requirements}</h3>
+                    <ul
+                      data-testid="job-requirements-list"
+                      className={`mt-2 list-disc space-y-1.5 pl-4 text-sm text-foreground/85 transition-opacity ${
+                        translatingJob ? 'opacity-60' : 'opacity-100'
+                      }`}
+                    >
+                      {activeRequirements.map((req, i) => (
+                        <li key={i}>{req}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -777,7 +817,26 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
             )}
 
             {sortedContacts.length === 0 ? (
-              <p className="mt-3 text-xs text-muted-foreground">{t.detail.noContacts}</p>
+              <EmptyState
+                compact
+                dashed
+                testId="detail-contacts-empty"
+                className="mt-4"
+                icon={<Users className="h-4 w-4" />}
+                title={t.detail.noContactsTitle}
+                description={t.detail.noContacts}
+                actions={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setShowAddPerson(true)}
+                  >
+                    <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.detail.addPerson}
+                  </Button>
+                }
+              />
             ) : (
               <ul data-testid="linkedin-contacts-list" className="mt-3 divide-y divide-border/60">
                 {sortedContacts.map((person) => {
@@ -1277,6 +1336,24 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   </p>
                 )}
 
+                {wordCount === 0 && !aiLetterLoading && (
+                  <div
+                    data-testid="cover-letter-empty-hint"
+                    className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-muted/25 px-3.5 py-2.5 text-xs text-muted-foreground"
+                  >
+                    <span>{t.detail.emptyCoverLetterHint}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => handleRegenerateLetter(workspace.coverLetterTone)}
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      {t.detail.generateDraft}
+                    </Button>
+                  </div>
+                )}
+
                 <label htmlFor="cl-editor" className="sr-only">
                   Tailored cover letter
                 </label>
@@ -1436,70 +1513,102 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   </form>
                 )}
 
-                <div className="space-y-4">
-                  {workspace.qa.map((item) => (
-                    <div
-                      key={item.id}
-                      className="border-b border-border/60 pb-4 last:border-b-0 last:pb-0"
-                    >
-                      <div className="mb-1.5 flex items-start justify-between gap-2">
-                        <label
-                          htmlFor={`qa-${item.id}`}
-                          className="text-[13px] font-medium text-foreground"
+                {workspace.qa.length === 0 ? (
+                  <EmptyState
+                    compact
+                    dashed
+                    testId="detail-qa-empty"
+                    icon={<MessageSquarePlus className="h-4 w-4" />}
+                    title={t.detail.emptyQaTitle}
+                    description={t.detail.emptyQaDesc}
+                    actions={
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            patchWorkspace({
+                              qa: generateCommonQA(baseResumes[workspace.selectedTrack], job),
+                            })
+                          }
                         >
-                          {item.question}
-                        </label>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            onClick={() => copyText(`qa-${item.id}`, item.answer)}
-                            className="text-[11px]"
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.detail.restoreDefaultQa}
+                        </Button>
+                        <Button type="button" size="sm" onClick={() => setShowAddQa(true)}>
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.detail.addQuestion}
+                        </Button>
+                      </>
+                    }
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {workspace.qa.map((item) => (
+                      <div
+                        key={item.id}
+                        className="border-b border-border/60 pb-4 last:border-b-0 last:pb-0"
+                      >
+                        <div className="mb-1.5 flex items-start justify-between gap-2">
+                          <label
+                            htmlFor={`qa-${item.id}`}
+                            className="text-[13px] font-medium text-foreground"
                           >
-                            {copiedKey === `qa-${item.id}` ? (
-                              <>
-                                <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                                {t.actions.copied}
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3 w-3" />
-                                {t.actions.copy}
-                              </>
-                            )}
-                          </Button>
-                          {item.isCustom && (
-                            <button
-                              type="button"
-                              aria-label={`Delete question ${item.question}`}
-                              onClick={() =>
-                                patchWorkspace({
-                                  qa: workspace.qa.filter((q) => q.id !== item.id),
-                                })
-                              }
-                              className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            {item.question}
+                          </label>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => copyText(`qa-${item.id}`, item.answer)}
+                              className="text-[11px]"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                              {copiedKey === `qa-${item.id}` ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                  {t.actions.copied}
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  {t.actions.copy}
+                                </>
+                              )}
+                            </Button>
+                            {item.isCustom && (
+                              <button
+                                type="button"
+                                aria-label={`Delete question ${item.question}`}
+                                onClick={() =>
+                                  patchWorkspace({
+                                    qa: workspace.qa.filter((q) => q.id !== item.id),
+                                  })
+                                }
+                                className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
+                        <Textarea
+                          id={`qa-${item.id}`}
+                          rows={3}
+                          value={item.answer}
+                          onChange={(e) =>
+                            patchWorkspace({
+                              qa: workspace.qa.map((q) =>
+                                q.id === item.id ? { ...q, answer: e.target.value } : q
+                              ),
+                            })
+                          }
+                          className="bg-muted/30 text-[13px] leading-relaxed focus-visible:bg-card"
+                        />
                       </div>
-                      <Textarea
-                        id={`qa-${item.id}`}
-                        rows={3}
-                        value={item.answer}
-                        onChange={(e) =>
-                          patchWorkspace({
-                            qa: workspace.qa.map((q) =>
-                              q.id === item.id ? { ...q, answer: e.target.value } : q
-                            ),
-                          })
-                        }
-                        className="bg-muted/30 text-[13px] leading-relaxed focus-visible:bg-card"
-                      />
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

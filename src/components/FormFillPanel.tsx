@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { BookmarkCheck, Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { BookmarkCheck, Check, ClipboardList, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { FormFillField, JobListing } from '../types';
 import { type FormFillValueSource, resolveFormFillFields } from '../utils/formFill';
 import type { Dictionary } from '../utils/i18n';
+import { EmptyState } from './EmptyState';
 import { IconTooltip } from './IconTooltip';
 
 interface FormFillPanelProps {
@@ -199,7 +200,23 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
         </form>
       )}
 
-      <div className="divide-y divide-border/60 rounded-lg border border-border bg-card">
+      {resolvedRows.length === 0 ? (
+        <EmptyState
+          compact
+          dashed
+          testId="form-fill-empty"
+          icon={<ClipboardList className="h-4 w-4" />}
+          title={t.detail.emptyFormFillTitle}
+          description={t.detail.emptyFormFillDesc}
+          actions={
+            <Button type="button" size="sm" onClick={() => setShowAddField(true)}>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.detail.addField}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="divide-y divide-border/60 rounded-lg border border-border bg-card">
         {resolvedRows.map(({ field, value, source }) => {
           const hasJobOverride =
             isJobMode && Object.prototype.hasOwnProperty.call(jobOverrides, field.id);
@@ -309,7 +326,8 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

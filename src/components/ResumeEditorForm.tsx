@@ -148,33 +148,51 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {s.addBullet}
           </Button>
         </div>
-        <div className="space-y-2">
-          {resume.summary.map((bullet, idx) => (
-            <div key={idx} className="flex items-start gap-2">
-              <Textarea
-                aria-label={`Summary bullet ${idx + 1}`}
-                rows={2}
-                className="min-h-12 leading-snug"
-                value={bullet}
-                onChange={(e) => {
-                  const next = [...resume.summary];
-                  next[idx] = e.target.value;
-                  update({ summary: next });
-                }}
-              />
-              <button
-                type="button"
-                aria-label={`Remove summary bullet ${idx + 1}`}
-                onClick={() =>
-                  update({ summary: resume.summary.filter((_, i) => i !== idx) })
-                }
-                className="mt-1 rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
+        {resume.summary.length === 0 ? (
+          <div
+            data-testid="resume-empty-summary"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground"
+          >
+            <span>{s.emptySummary}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => update({ summary: [''] })}
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addBullet}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {resume.summary.map((bullet, idx) => (
+              <div key={idx} className="flex items-start gap-2">
+                <Textarea
+                  aria-label={`Summary bullet ${idx + 1}`}
+                  rows={2}
+                  className="min-h-12 leading-snug"
+                  value={bullet}
+                  onChange={(e) => {
+                    const next = [...resume.summary];
+                    next[idx] = e.target.value;
+                    update({ summary: next });
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove summary bullet ${idx + 1}`}
+                  onClick={() =>
+                    update({ summary: resume.summary.filter((_, i) => i !== idx) })
+                  }
+                  className="mt-1 rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <Separator />
@@ -201,44 +219,66 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {s.addGroup}
           </Button>
         </div>
-        <div className="space-y-2.5">
-          {resume.skills.map((group, idx) => (
-            <div key={group.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[150px_1fr_auto]">
-              <Input
-                aria-label={`Skill category ${idx + 1}`}
-                type="text"
-                value={group.label}
-                onChange={(e) => {
-                  const next = resume.skills.map((sk) =>
-                    sk.id === group.id ? { ...sk, label: e.target.value } : sk
-                  );
-                  update({ skills: next });
-                }}
-              />
-              <Input
-                aria-label={`Skills in ${group.label}`}
-                type="text"
-                value={group.items}
-                onChange={(e) => {
-                  const next = resume.skills.map((sk) =>
-                    sk.id === group.id ? { ...sk, items: e.target.value } : sk
-                  );
-                  update({ skills: next });
-                }}
-              />
-              <button
-                type="button"
-                aria-label={`Remove skill group ${group.label}`}
-                onClick={() =>
-                  update({ skills: resume.skills.filter((sk) => sk.id !== group.id) })
-                }
-                className="justify-self-end rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
+        {resume.skills.length === 0 ? (
+          <div
+            data-testid="resume-empty-skills"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground"
+          >
+            <span>{s.emptySkills}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update({
+                  skills: [{ id: `sk-${Date.now()}`, label: 'Category', items: '' }],
+                })
+              }
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addGroup}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {resume.skills.map((group, idx) => (
+              <div key={group.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[150px_1fr_auto]">
+                <Input
+                  aria-label={`Skill category ${idx + 1}`}
+                  type="text"
+                  value={group.label}
+                  onChange={(e) => {
+                    const next = resume.skills.map((sk) =>
+                      sk.id === group.id ? { ...sk, label: e.target.value } : sk
+                    );
+                    update({ skills: next });
+                  }}
+                />
+                <Input
+                  aria-label={`Skills in ${group.label}`}
+                  type="text"
+                  value={group.items}
+                  onChange={(e) => {
+                    const next = resume.skills.map((sk) =>
+                      sk.id === group.id ? { ...sk, items: e.target.value } : sk
+                    );
+                    update({ skills: next });
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove skill group ${group.label}`}
+                  onClick={() =>
+                    update({ skills: resume.skills.filter((sk) => sk.id !== group.id) })
+                  }
+                  className="justify-self-end rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <Separator />
@@ -272,136 +312,172 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {s.addRole}
           </Button>
         </div>
-        <div className="space-y-6">
-          {resume.experience.map((exp, eIdx) => (
-            <div
-              key={exp.id}
-              className="space-y-2.5 border-b border-border/60 pb-5 last:border-b-0 last:pb-0"
+        {resume.experience.length === 0 ? (
+          <div
+            data-testid="resume-empty-experience"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground"
+          >
+            <span>{s.emptyExperience}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update({
+                  experience: [
+                    {
+                      id: `exp-${Date.now()}`,
+                      role: 'Role title',
+                      focus: '',
+                      company: 'Company',
+                      dates: 'MM/YYYY – Present',
+                      bullets: [''],
+                    },
+                  ],
+                })
+              }
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">
-                  #{eIdx + 1} · {exp.company || 'Untitled'}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove role ${exp.role} at ${exp.company}`}
-                  onClick={() =>
-                    update({ experience: resume.experience.filter((x) => x.id !== exp.id) })
-                  }
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {s.remove}
-                </button>
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addRole}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {resume.experience.map((exp, eIdx) => (
+              <div
+                key={exp.id}
+                className="space-y-2.5 border-b border-border/60 pb-5 last:border-b-0 last:pb-0"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    #{eIdx + 1} · {exp.company || 'Untitled'}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove role ${exp.role} at ${exp.company}`}
+                    onClick={() =>
+                      update({ experience: resume.experience.filter((x) => x.id !== exp.id) })
+                    }
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {s.remove}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Input
+                    aria-label={`Role title ${eIdx + 1}`}
+                    type="text"
+                    placeholder="Role title"
+                    value={exp.role}
+                    onChange={(e) =>
+                      update({
+                        experience: resume.experience.map((x) =>
+                          x.id === exp.id ? { ...x, role: e.target.value } : x
+                        ),
+                      })
+                    }
+                  />
+                  <Input
+                    aria-label={`Focus ${eIdx + 1}`}
+                    type="text"
+                    placeholder="Focus (optional)"
+                    value={exp.focus}
+                    onChange={(e) =>
+                      update({
+                        experience: resume.experience.map((x) =>
+                          x.id === exp.id ? { ...x, focus: e.target.value } : x
+                        ),
+                      })
+                    }
+                  />
+                  <Input
+                    aria-label={`Company ${eIdx + 1}`}
+                    type="text"
+                    placeholder="Company"
+                    value={exp.company}
+                    onChange={(e) =>
+                      update({
+                        experience: resume.experience.map((x) =>
+                          x.id === exp.id ? { ...x, company: e.target.value } : x
+                        ),
+                      })
+                    }
+                  />
+                  <Input
+                    aria-label={`Dates ${eIdx + 1}`}
+                    type="text"
+                    placeholder="Dates"
+                    value={exp.dates}
+                    onChange={(e) =>
+                      update({
+                        experience: resume.experience.map((x) =>
+                          x.id === exp.id ? { ...x, dates: e.target.value } : x
+                        ),
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  {exp.bullets.length === 0 && (
+                    <p className="rounded-md border border-dashed border-border/80 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+                      {s.emptyBullets}
+                    </p>
+                  )}
+                  {exp.bullets.map((bullet, bIdx) => (
+                    <div key={bIdx} className="flex items-start gap-2">
+                      <Textarea
+                        aria-label={`${exp.company} bullet ${bIdx + 1}`}
+                        rows={2}
+                        className="min-h-12 text-[13px] leading-snug"
+                        value={bullet}
+                        onChange={(e) => {
+                          const nextBullets = [...exp.bullets];
+                          nextBullets[bIdx] = e.target.value;
+                          update({
+                            experience: resume.experience.map((x) =>
+                              x.id === exp.id ? { ...x, bullets: nextBullets } : x
+                            ),
+                          });
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remove ${exp.company} bullet ${bIdx + 1}`}
+                        onClick={() =>
+                          update({
+                            experience: resume.experience.map((x) =>
+                              x.id === exp.id
+                                ? { ...x, bullets: x.bullets.filter((_, i) => i !== bIdx) }
+                                : x
+                            ),
+                          })
+                        }
+                        className="mt-1 rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update({
+                        experience: resume.experience.map((x) =>
+                          x.id === exp.id ? { ...x, bullets: [...x.bullets, ''] } : x
+                        ),
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {s.addBullet}
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Input
-                  aria-label={`Role title ${eIdx + 1}`}
-                  type="text"
-                  placeholder="Role title"
-                  value={exp.role}
-                  onChange={(e) =>
-                    update({
-                      experience: resume.experience.map((x) =>
-                        x.id === exp.id ? { ...x, role: e.target.value } : x
-                      ),
-                    })
-                  }
-                />
-                <Input
-                  aria-label={`Focus ${eIdx + 1}`}
-                  type="text"
-                  placeholder="Focus (optional)"
-                  value={exp.focus}
-                  onChange={(e) =>
-                    update({
-                      experience: resume.experience.map((x) =>
-                        x.id === exp.id ? { ...x, focus: e.target.value } : x
-                      ),
-                    })
-                  }
-                />
-                <Input
-                  aria-label={`Company ${eIdx + 1}`}
-                  type="text"
-                  placeholder="Company"
-                  value={exp.company}
-                  onChange={(e) =>
-                    update({
-                      experience: resume.experience.map((x) =>
-                        x.id === exp.id ? { ...x, company: e.target.value } : x
-                      ),
-                    })
-                  }
-                />
-                <Input
-                  aria-label={`Dates ${eIdx + 1}`}
-                  type="text"
-                  placeholder="Dates"
-                  value={exp.dates}
-                  onChange={(e) =>
-                    update({
-                      experience: resume.experience.map((x) =>
-                        x.id === exp.id ? { ...x, dates: e.target.value } : x
-                      ),
-                    })
-                  }
-                />
-              </div>
-              <div className="space-y-1.5 pt-1">
-                {exp.bullets.map((bullet, bIdx) => (
-                  <div key={bIdx} className="flex items-start gap-2">
-                    <Textarea
-                      aria-label={`${exp.company} bullet ${bIdx + 1}`}
-                      rows={2}
-                      className="min-h-12 text-[13px] leading-snug"
-                      value={bullet}
-                      onChange={(e) => {
-                        const nextBullets = [...exp.bullets];
-                        nextBullets[bIdx] = e.target.value;
-                        update({
-                          experience: resume.experience.map((x) =>
-                            x.id === exp.id ? { ...x, bullets: nextBullets } : x
-                          ),
-                        });
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Remove ${exp.company} bullet ${bIdx + 1}`}
-                      onClick={() =>
-                        update({
-                          experience: resume.experience.map((x) =>
-                            x.id === exp.id
-                              ? { ...x, bullets: x.bullets.filter((_, i) => i !== bIdx) }
-                              : x
-                          ),
-                        })
-                      }
-                      className="mt-1 rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() =>
-                    update({
-                      experience: resume.experience.map((x) =>
-                        x.id === exp.id ? { ...x, bullets: [...x.bullets, ''] } : x
-                      ),
-                    })
-                  }
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Plus className="h-3 w-3" />
-                  {s.addBullet}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <Separator />
@@ -428,61 +504,85 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {s.addEducation}
           </Button>
         </div>
-        <div className="space-y-2">
-          {resume.education.map((ed, idx) => (
-            <div key={ed.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_110px_auto]">
-              <Input
-                aria-label={`Degree ${idx + 1}`}
-                type="text"
-                placeholder="Degree"
-                value={ed.degree}
-                onChange={(e) =>
-                  update({
-                    education: resume.education.map((x) =>
-                      x.id === ed.id ? { ...x, degree: e.target.value } : x
-                    ),
-                  })
-                }
-              />
-              <Input
-                aria-label={`Institution ${idx + 1}`}
-                type="text"
-                placeholder="Institution"
-                value={ed.institution}
-                onChange={(e) =>
-                  update({
-                    education: resume.education.map((x) =>
-                      x.id === ed.id ? { ...x, institution: e.target.value } : x
-                    ),
-                  })
-                }
-              />
-              <Input
-                aria-label={`Year ${idx + 1}`}
-                type="text"
-                placeholder="Year"
-                value={ed.year}
-                onChange={(e) =>
-                  update({
-                    education: resume.education.map((x) =>
-                      x.id === ed.id ? { ...x, year: e.target.value } : x
-                    ),
-                  })
-                }
-              />
-              <button
-                type="button"
-                aria-label={`Remove education ${idx + 1}`}
-                onClick={() =>
-                  update({ education: resume.education.filter((x) => x.id !== ed.id) })
-                }
-                className="justify-self-end rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
+        {resume.education.length === 0 ? (
+          <div
+            data-testid="resume-empty-education"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground"
+          >
+            <span>{s.emptyEducation}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update({
+                  education: [
+                    { id: `ed-${Date.now()}`, degree: '', institution: '', year: '' },
+                  ],
+                })
+              }
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addEducation}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {resume.education.map((ed, idx) => (
+              <div key={ed.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_110px_auto]">
+                <Input
+                  aria-label={`Degree ${idx + 1}`}
+                  type="text"
+                  placeholder="Degree"
+                  value={ed.degree}
+                  onChange={(e) =>
+                    update({
+                      education: resume.education.map((x) =>
+                        x.id === ed.id ? { ...x, degree: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <Input
+                  aria-label={`Institution ${idx + 1}`}
+                  type="text"
+                  placeholder="Institution"
+                  value={ed.institution}
+                  onChange={(e) =>
+                    update({
+                      education: resume.education.map((x) =>
+                        x.id === ed.id ? { ...x, institution: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <Input
+                  aria-label={`Year ${idx + 1}`}
+                  type="text"
+                  placeholder="Year"
+                  value={ed.year}
+                  onChange={(e) =>
+                    update({
+                      education: resume.education.map((x) =>
+                        x.id === ed.id ? { ...x, year: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove education ${idx + 1}`}
+                  onClick={() =>
+                    update({ education: resume.education.filter((x) => x.id !== ed.id) })
+                  }
+                  className="justify-self-end rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <Separator />
@@ -509,48 +609,70 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {s.addLanguage}
           </Button>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {resume.languages.map((l, idx) => (
-            <div key={l.id} className="flex items-center gap-1.5">
-              <Input
-                aria-label={`Language ${idx + 1}`}
-                type="text"
-                placeholder="Language"
-                value={l.language}
-                onChange={(e) =>
-                  update({
-                    languages: resume.languages.map((x) =>
-                      x.id === l.id ? { ...x, language: e.target.value } : x
-                    ),
-                  })
-                }
-              />
-              <Input
-                aria-label={`${l.language || 'Language'} level`}
-                type="text"
-                placeholder="Level"
-                value={l.level}
-                onChange={(e) =>
-                  update({
-                    languages: resume.languages.map((x) =>
-                      x.id === l.id ? { ...x, level: e.target.value } : x
-                    ),
-                  })
-                }
-              />
-              <button
-                type="button"
-                aria-label={`Remove ${l.language || 'language'}`}
-                onClick={() =>
-                  update({ languages: resume.languages.filter((x) => x.id !== l.id) })
-                }
-                className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
+        {resume.languages.length === 0 ? (
+          <div
+            data-testid="resume-empty-languages"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground"
+          >
+            <span>{s.emptyLanguages}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update({
+                  languages: [{ id: `lang-${Date.now()}`, language: '', level: '' }],
+                })
+              }
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addLanguage}
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {resume.languages.map((l, idx) => (
+              <div key={l.id} className="flex items-center gap-1.5">
+                <Input
+                  aria-label={`Language ${idx + 1}`}
+                  type="text"
+                  placeholder="Language"
+                  value={l.language}
+                  onChange={(e) =>
+                    update({
+                      languages: resume.languages.map((x) =>
+                        x.id === l.id ? { ...x, language: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <Input
+                  aria-label={`${l.language || 'Language'} level`}
+                  type="text"
+                  placeholder="Level"
+                  value={l.level}
+                  onChange={(e) =>
+                    update({
+                      languages: resume.languages.map((x) =>
+                        x.id === l.id ? { ...x, level: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove ${l.language || 'language'}`}
+                  onClick={() =>
+                    update({ languages: resume.languages.filter((x) => x.id !== l.id) })
+                  }
+                  className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

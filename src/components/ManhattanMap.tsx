@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
+import { MapPinOff } from 'lucide-react';
 import type { JobListing, JobTrack } from '../types';
 import { getJobTrackDisplayLabel, type Dictionary } from '../utils/i18n';
+import { EmptyState } from './EmptyState';
 
 interface ManhattanMapProps {
   jobs: JobListing[];
@@ -169,6 +171,19 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
           aria-label="Interactive Manhattan jobs map"
           className={`w-full ${heightClass}`}
         />
+
+        {jobs.length === 0 && (
+          <div className="absolute inset-0 z-[450] flex items-center justify-center bg-background/75 p-4 backdrop-blur-xs">
+            <EmptyState
+              compact
+              testId="map-empty-state"
+              icon={<MapPinOff className="h-4 w-4" />}
+              title={t.jobs.mapEmptyTitle}
+              description={t.jobs.mapEmptyDesc}
+              className="max-w-sm shadow-sm"
+            />
+          </div>
+        )}
 
         {/* Floating Map Legend overlay */}
         <aside

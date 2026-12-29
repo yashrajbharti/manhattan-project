@@ -1,5 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Download, ExternalLink, Search, Trash2 } from 'lucide-react';
+import {
+  Briefcase,
+  ClipboardList,
+  Download,
+  ExternalLink,
+  Plus,
+  Search,
+  SearchX,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -32,6 +41,7 @@ import { downloadTextFile } from '../utils/pdfExport';
 import type { Dictionary } from '../utils/i18n';
 import { AppSelect } from './AppSelect';
 import { DatePickerField } from './DatePickerField';
+import { EmptyState } from './EmptyState';
 import { IconTooltip } from './IconTooltip';
 
 interface TrackerTabProps {
@@ -41,6 +51,7 @@ interface TrackerTabProps {
   onAddRow: (row: Omit<ApplicationRow, 'id'>) => void;
   onDeleteRow: (id: string) => void;
   onOpenLinkedJob: (jobId: string) => void;
+  onBrowseJobs?: () => void;
   showAddModal: boolean;
   onSetShowAddModal: (open: boolean) => void;
 }
@@ -83,6 +94,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   onAddRow,
   onDeleteRow,
   onOpenLinkedJob,
+  onBrowseJobs,
   showAddModal,
   onSetShowAddModal,
 }) => {
@@ -311,32 +323,50 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
 
       {/* Sheet table */}
       {filteredRows.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card px-6 py-12 text-center">
-          <p className="font-display text-base font-semibold text-foreground">
-            {applications.length === 0 ? t.tracker.emptyNoneTitle : t.tracker.emptyFilteredTitle}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {applications.length === 0 ? t.tracker.emptyNoneDesc : t.tracker.emptyFilteredDesc}
-          </p>
-          <div className="mt-4 flex items-center justify-center gap-2">
-            {applications.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setStatusFilter('all');
-                  setTrackFilter('all');
-                  setQuery('');
-                }}
-              >
-                {t.jobs.resetFilters}
+        <EmptyState
+          testId="tracker-empty-state"
+          icon={
+            applications.length === 0 ? (
+              <ClipboardList className="h-5 w-5" />
+            ) : (
+              <SearchX className="h-5 w-5" />
+            )
+          }
+          title={
+            applications.length === 0 ? t.tracker.emptyNoneTitle : t.tracker.emptyFilteredTitle
+          }
+          description={
+            applications.length === 0 ? t.tracker.emptyNoneDesc : t.tracker.emptyFilteredDesc
+          }
+          actions={
+            <>
+              {applications.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setTrackFilter('all');
+                    setQuery('');
+                  }}
+                >
+                  {t.jobs.resetFilters}
+                </Button>
+              )}
+              {applications.length === 0 && onBrowseJobs && (
+                <Button type="button" variant="outline" size="sm" onClick={onBrowseJobs}>
+                  <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.tracker.browseJobsBtn}
+                </Button>
+              )}
+              <Button type="button" size="sm" onClick={() => onSetShowAddModal(true)}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.actions.addApplication}
               </Button>
-            )}
-            <Button size="sm" onClick={() => onSetShowAddModal(true)}>
-              {t.actions.addApplication}
-            </Button>
-          </div>
-        </div>
+            </>
+          }
+        />
       ) : (
         <div className="overflow-hidden rounded-lg border border-border bg-card">
           <Table className="min-w-[1060px] table-fixed text-xs">

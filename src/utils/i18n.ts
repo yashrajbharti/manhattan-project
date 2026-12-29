@@ -87,6 +87,10 @@ export interface Dictionary {
     emptyTitle: string;
     emptyFiltered: string;
     emptyAllHidden: string;
+    emptyNoneTitle: string;
+    emptyNoneDesc: string;
+    mapEmptyTitle: string;
+    mapEmptyDesc: string;
     resetFilters: string;
     peopleAt: string;
     openAndTailor: string;
@@ -123,7 +127,11 @@ export interface Dictionary {
     linkedinHeading: string;
     linkedinSubtitle: string;
     addPerson: string;
+    noContactsTitle: string;
     noContacts: string;
+    noDescriptionTitle: string;
+    noDescriptionDesc: string;
+    viewOriginalPosting: string;
     messaged: string;
     copyIntroNote: string;
     copiedNote: string;
@@ -155,14 +163,21 @@ export interface Dictionary {
     tone: string;
     hiringManager: string;
     regenerate: string;
+    emptyCoverLetterHint: string;
+    generateDraft: string;
     wordsSaved: string;
     copyLetter: string;
     downloadTxt: string;
     qaHint: string;
     addQuestion: string;
+    emptyQaTitle: string;
+    emptyQaDesc: string;
+    restoreDefaultQa: string;
     add: string;
     formFillHint: string;
     addField: string;
+    emptyFormFillTitle: string;
+    emptyFormFillDesc: string;
     saveAsDefault: string;
     savedAsDefault: string;
     resetFallback: string;
@@ -215,6 +230,12 @@ export interface Dictionary {
       addEducation: string;
       languages: string;
       addLanguage: string;
+      emptySummary: string;
+      emptySkills: string;
+      emptyExperience: string;
+      emptyBullets: string;
+      emptyEducation: string;
+      emptyLanguages: string;
     };
   };
   tracker: {
@@ -231,6 +252,7 @@ export interface Dictionary {
     emptyNoneDesc: string;
     emptyFilteredTitle: string;
     emptyFilteredDesc: string;
+    browseJobsBtn: string;
     cols: {
       company: string;
       role: string;
@@ -272,6 +294,66 @@ export interface Dictionary {
     markedApplied: (company: string) => string;
     loggedApplied: (company: string) => string;
     removedRow: (company: string) => string;
+  };
+  grind: {
+    entryTitle: string;
+    entrySubtitle: string;
+    startBtn: string;
+    continueBtn: string;
+    keepGrindingBtn: string;
+    todayProgress: (completed: number, goal: number) => string;
+    goalHitShort: (completed: number) => string;
+    exitStoryMode: string;
+    finishEarly: string;
+    dailyGoalLabel: string;
+    stepPick: string;
+    stepOutreach: string;
+    stepApply: string;
+    cardOf: (index: number, total: number) => string;
+    passNote: string;
+    skipForNow: string;
+    applyNow: string;
+    undoSkip: string;
+    swipeHint: string;
+    contactsReady: (count: number) => string;
+    emptyDeckTitle: string;
+    emptyDeckDesc: string;
+    emptyAllDoneTitle: string;
+    emptyAllDoneDesc: string;
+    emptyNoJobsTitle: string;
+    emptyNoJobsDesc: string;
+    resetPassed: string;
+    outreachTitle: string;
+    outreachDesc: string;
+    outreachEmptyTitle: (company: string) => string;
+    outreachEmptyDesc: string;
+    appliedTodayEmpty: string;
+    backToDeck: string;
+    skipOutreach: string;
+    nextToApply: string;
+    followUpTitle: (name: string) => string;
+    followUpBody: string;
+    yesMessagedContinue: string;
+    yesMessagedStay: string;
+    notYet: string;
+    backToOutreach: string;
+    markMovedToTracker: string;
+    movedTitle: string;
+    movedBody: (role: string, company: string) => string;
+    goodJobTitle: string;
+    goodJobSubtitle: (completed: number) => string;
+    momentumTitle: (completed: number, goal: number) => string;
+    momentumSubtitle: (remaining: number) => string;
+    earlyWrapTitle: string;
+    earlyWrapSubtitle: (completed: number) => string;
+    nextRoleBtn: (nextNum: number, goal: number) => string;
+    keepGoingBtn: string;
+    pushToGoal: (target: number) => string;
+    viewTracker: string;
+    backToJobs: string;
+    appliedTodayList: string;
+    passStamp: string;
+    applyStamp: string;
   };
 }
 
@@ -360,6 +442,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       emptyTitle: 'No matching Manhattan listings',
       emptyFiltered: 'Try clearing your search or switching the track and source filters.',
       emptyAllHidden: 'All current listings are hidden. Reveal hidden jobs or add a new opening manually.',
+      emptyNoneTitle: 'No Manhattan listings yet',
+      emptyNoneDesc: 'Sync live NYC openings or paste a job from LinkedIn to start tailoring.',
+      mapEmptyTitle: 'No pins to show on the map',
+      mapEmptyDesc: 'Clear your filters or add a Manhattan role to see office locations pinned here.',
       resetFilters: 'Reset filters',
       peopleAt: 'People at',
       openAndTailor: 'Open & tailor',
@@ -396,7 +482,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       linkedinHeading: 'LinkedIn contacts',
       linkedinSubtitle: 'Copy a tailored intro note and message manually on LinkedIn. No automated outreach.',
       addPerson: 'Add person',
-      noContacts: 'No contacts saved yet. Click “Add person” to store someone you find on LinkedIn.',
+      noContactsTitle: 'No referral contacts saved yet',
+      noContacts: 'Search people at this company on LinkedIn or add a recruiter or hiring manager manually.',
+      noDescriptionTitle: 'No role description saved yet',
+      noDescriptionDesc: 'Open the original posting to read the full requirements before submitting.',
+      viewOriginalPosting: 'Open original posting',
       messaged: 'Messaged',
       copyIntroNote: 'Copy intro note',
       copiedNote: 'Copied note',
@@ -428,14 +518,21 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       tone: 'Tone',
       hiringManager: 'Hiring manager (optional)',
       regenerate: 'Regenerate',
+      emptyCoverLetterHint: 'Your cover letter draft is empty. Generate a tailored version in one click.',
+      generateDraft: 'Generate draft',
       wordsSaved: 'words · saved locally',
       copyLetter: 'Copy letter',
       downloadTxt: 'Download .txt',
       qaHint: 'Prepared answers for manual copy-and-paste on the application portal. Review and edit before submitting.',
       addQuestion: 'Add question',
+      emptyQaTitle: 'No portal Q&A saved yet',
+      emptyQaDesc: 'Add custom application questions or restore the tailored default answers for this role.',
+      restoreDefaultQa: 'Restore defaults',
       add: 'Add',
       formFillHint: 'Common portal fields with 1-click copy. Edits here override only this job unless you save them as your global default; blank job-specific fields fall back automatically.',
       addField: 'Add field',
+      emptyFormFillTitle: 'No form-fill fields yet',
+      emptyFormFillDesc: 'Add reusable details like work authorization, LinkedIn URL, or desired salary for 1-click copy.',
       saveAsDefault: 'Save as default',
       savedAsDefault: 'Default saved',
       resetFallback: 'Reset to fallback',
@@ -489,6 +586,12 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         addEducation: 'Add education',
         languages: 'Languages',
         addLanguage: 'Add language',
+        emptySummary: 'No summary bullets yet. Add highlights tailored to your target role.',
+        emptySkills: 'No skill groups yet. Add tools, systems, or compliance skills.',
+        emptyExperience: 'No work experience entries yet. Add your first role to populate the resume.',
+        emptyBullets: 'No achievement bullets yet for this role.',
+        emptyEducation: 'No education entries yet.',
+        emptyLanguages: 'No languages listed yet.',
       },
     },
     tracker: {
@@ -506,6 +609,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       emptyNoneDesc: 'Mark a job as applied from the Jobs tab or add your first row manually.',
       emptyFilteredTitle: 'No matching rows',
       emptyFilteredDesc: 'Clear your filters to see all tracked applications.',
+      browseJobsBtn: 'Browse Manhattan jobs',
       cols: {
         company: 'Company',
         role: 'Role',
@@ -548,6 +652,72 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       markedApplied: (company) => `Marked ${company} as Applied and hid the listing.`,
       loggedApplied: (company) => `Logged ${company} as Applied and hid the listing.`,
       removedRow: (company) => `Removed ${company} from tracker.`,
+    },
+    grind: {
+      entryTitle: 'Daily Grind · Story Mode',
+      entrySubtitle: 'Swipe through roles, message a referral, tailor & apply — 3 a day (or push to 10+).',
+      startBtn: 'Start Daily Grind',
+      continueBtn: 'Continue Daily Grind',
+      keepGrindingBtn: 'Keep grinding (+1)',
+      todayProgress: (completed, goal) => `${completed} / ${goal} today`,
+      goalHitShort: (completed) => `${completed} applied today · Goal hit`,
+      exitStoryMode: 'Back to all jobs',
+      finishEarly: 'Finish early',
+      dailyGoalLabel: 'Daily goal',
+      stepPick: '1. Pick role',
+      stepOutreach: '2. Referral',
+      stepApply: '3. Tailor & apply',
+      cardOf: (index, total) => `Card ${index} of ${total}`,
+      passNote: 'Skipping only moves to the next card — nothing is hidden or deleted.',
+      skipForNow: 'Skip for now',
+      applyNow: 'Apply to this one',
+      undoSkip: 'Previous card',
+      swipeHint: 'Drag card or use ← / → keys',
+      contactsReady: (count) =>
+        count === 1 ? '1 LinkedIn contact ready for referral' : `${count} LinkedIn contacts ready for referral`,
+      emptyDeckTitle: 'No unapplied roles in this track',
+      emptyDeckDesc: 'Switch to All tracks or add a new Manhattan listing to keep your streak going.',
+      emptyAllDoneTitle: 'All caught up on current openings',
+      emptyAllDoneDesc: 'Every visible role is already tracked or hidden. Sync live NYC jobs or add a new listing to keep grinding.',
+      emptyNoJobsTitle: 'No openings in your queue yet',
+      emptyNoJobsDesc: 'Sync live Manhattan boards or add a listing manually to start your Daily Grind.',
+      resetPassed: 'Show all tracks',
+      outreachTitle: 'Reach out for a quick referral',
+      outreachDesc: 'Copy a short note, open someone on LinkedIn, then continue to tailor your resume.',
+      outreachEmptyTitle: (company) => `No saved contacts at ${company} yet`,
+      outreachEmptyDesc: 'Search people at this company on LinkedIn using the message above, add someone you find, or jump straight to applying.',
+      appliedTodayEmpty: 'No applications submitted yet today — pick a role whenever you are ready.',
+      backToDeck: 'Pick another role',
+      skipOutreach: 'Skip referral',
+      nextToApply: 'Next: Tailor & apply',
+      followUpTitle: (name) => `Did you reach out to ${name} on LinkedIn?`,
+      followUpBody: 'Mark them as messaged so you remember who you contacted, then jump straight into your application.',
+      yesMessagedContinue: 'Yes, messaged & continue',
+      yesMessagedStay: 'Yes, message another',
+      notYet: 'Not yet',
+      backToOutreach: 'Back to referral',
+      markMovedToTracker: 'Done — Move to Tracker',
+      movedTitle: 'Moved to Tracker',
+      movedBody: (role, company) => `"${role}" at ${company} is now logged as Applied in your Tracker.`,
+      goodJobTitle: 'Good job! Daily goal complete!',
+      goodJobSubtitle: (completed) =>
+        `You submitted ${completed} tailored ${completed === 1 ? 'application' : 'applications'} today. Take a well-earned break, or keep your streak going!`,
+      momentumTitle: (completed, goal) => `${completed} of ${goal} done today`,
+      momentumSubtitle: (remaining) =>
+        `Great momentum — ${remaining} more ${remaining === 1 ? 'role' : 'roles'} to hit your daily goal. You can also wrap up early anytime.`,
+      earlyWrapTitle: 'Nice session — saved your progress',
+      earlyWrapSubtitle: (completed) =>
+        completed > 0
+          ? `You completed ${completed} ${completed === 1 ? 'application' : 'applications'} today. Everything is safely logged in your Tracker.`
+          : 'No worries — jump back into Story Mode whenever you are ready.',
+      nextRoleBtn: (nextNum, goal) => `Next role (${nextNum} of ${goal})`,
+      keepGoingBtn: 'Keep going (+1 more role)',
+      pushToGoal: (target) => `Push for ${target} today`,
+      viewTracker: 'Open Tracker',
+      backToJobs: 'Back to Manhattan jobs',
+      appliedTodayList: 'Applied today',
+      passStamp: 'SKIP',
+      applyStamp: 'APPLY',
     },
   },
 
@@ -635,6 +805,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       emptyTitle: 'Вакансій за фільтром не знайдено',
       emptyFiltered: 'Спробуйте очистити пошук або змінити фільтр напряму чи джерела.',
       emptyAllHidden: 'Усі поточні вакансії приховано. Покажіть приховані або додайте нову вручну.',
+      emptyNoneTitle: 'Вакансій на Мангеттені ще немає',
+      emptyNoneDesc: 'Оновіть живі вакансії NYC або вставте оголошення з LinkedIn, щоб почати.',
+      mapEmptyTitle: 'Немає точок для показу на карті',
+      mapEmptyDesc: 'Скиньте фільтри або додайте вакансію, щоб побачити локації на карті.',
       resetFilters: 'Скинути фільтри',
       peopleAt: 'Люди в',
       openAndTailor: 'Відкрити й адаптувати',
@@ -671,7 +845,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       linkedinHeading: 'Контакти LinkedIn',
       linkedinSubtitle: 'Скопіюйте коротке привітання та напишіть вручну в LinkedIn. Жодної автоматизації.',
       addPerson: 'Додати контакт',
-      noContacts: 'Контактів ще немає. Натисніть «Додати контакт», щоб зберегти людину з LinkedIn.',
+      noContactsTitle: 'Контактів для реферала ще немає',
+      noContacts: 'Знайдіть людей у компанії через LinkedIn або додайте рекрутера чи менеджера вручну.',
+      noDescriptionTitle: 'Опис вакансії ще не додано',
+      noDescriptionDesc: 'Відкрийте оригінальне оголошення, щоб переглянути повні вимоги перед подачею.',
+      viewOriginalPosting: 'Відкрити оригінал вакансії',
       messaged: 'Написано',
       copyIntroNote: 'Копіювати привітання',
       copiedNote: 'Скопійовано',
@@ -703,14 +881,21 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       tone: 'Тон',
       hiringManager: 'Менеджер з найму (необов’язково)',
       regenerate: 'Перегенерувати',
+      emptyCoverLetterHint: 'Чернетка листа порожня. Згенеруйте адаптований варіант в один клік.',
+      generateDraft: 'Згенерувати чернетку',
       wordsSaved: 'слів · збережено локально',
       copyLetter: 'Копіювати лист',
       downloadTxt: 'Завантажити .txt',
       qaHint: 'Готові відповіді для копіювання на портал компанії. Перевірте й відредагуйте перед подачею.',
       addQuestion: 'Додати питання',
+      emptyQaTitle: 'Питань для анкети ще немає',
+      emptyQaDesc: 'Додайте власне питання з порталу або відновіть готові відповіді для цієї вакансії.',
+      restoreDefaultQa: 'Відновити базові',
       add: 'Додати',
       formFillHint: 'Типові поля анкет для копіювання в 1 клік. Зміни тут діють лише для цієї вакансії, або збережіть як базові; порожні поля підставляються автоматично з вакансії.',
       addField: 'Додати поле',
+      emptyFormFillTitle: 'Полів для автозаповнення ще немає',
+      emptyFormFillDesc: 'Додайте дані, які часто запитують в анкетах (LinkedIn, дозвіл на роботу, бажана зарплата), для копіювання в 1 клік.',
       saveAsDefault: 'Зберегти як базове',
       savedAsDefault: 'Збережено',
       resetFallback: 'Повернути базове',
@@ -764,6 +949,12 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         addEducation: 'Додати освіту',
         languages: 'Мови',
         addLanguage: 'Додати мову',
+        emptySummary: 'Ключових пунктів ще немає. Додайте досягнення під цільову роль.',
+        emptySkills: 'Груп навичок ще немає. Додайте інструменти, системи чи навички комплаєнсу.',
+        emptyExperience: 'Досвіду роботи ще немає. Додайте першу посаду для резюме.',
+        emptyBullets: 'Для цієї посади ще немає пунктів досягнень.',
+        emptyEducation: 'Записів про освіту ще немає.',
+        emptyLanguages: 'Мови ще не додано.',
       },
     },
     tracker: {
@@ -781,6 +972,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       emptyNoneDesc: 'Позначте вакансію як подану на вкладці «Вакансії» або додайте рядок вручну.',
       emptyFilteredTitle: 'Збігів не знайдено',
       emptyFilteredDesc: 'Скиньте фільтри, щоб побачити всі заявки.',
+      browseJobsBtn: 'Переглянути вакансії',
       cols: {
         company: 'Компанія',
         role: 'Посада',
@@ -823,6 +1015,71 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       markedApplied: (company) => `${company} позначено як «Подано» та приховано.`,
       loggedApplied: (company) => `${company} додано до трекера як «Подано» та приховано.`,
       removedRow: (company) => `${company} видалено з трекера.`,
+    },
+    grind: {
+      entryTitle: 'Щоденний ритм · Story Mode',
+      entrySubtitle: 'Гортайте вакансії, напишіть контакту в LinkedIn, адаптуйте резюме й подавайтеся — 3 на день (або 10+).',
+      startBtn: 'Почати Daily Grind',
+      continueBtn: 'Продовжити Daily Grind',
+      keepGrindingBtn: 'Ще одну (+1)',
+      todayProgress: (completed, goal) => `${completed} / ${goal} сьогодні`,
+      goalHitShort: (completed) => `${completed} подано сьогодні · Ціль виконано`,
+      exitStoryMode: 'До всіх вакансій',
+      finishEarly: 'Завершити раніше',
+      dailyGoalLabel: 'Ціль на день',
+      stepPick: '1. Вибір ролі',
+      stepOutreach: '2. Реферал',
+      stepApply: '3. Подача',
+      cardOf: (index, total) => `Картка ${index} із ${total}`,
+      passNote: 'Пропуск лише переходить до наступної картки — вакансія не видаляється і не ховається.',
+      skipForNow: 'Пропустити',
+      applyNow: 'Податися сюди',
+      undoSkip: 'Попередня картка',
+      swipeHint: 'Тягніть картку або клавіші ← / →',
+      contactsReady: (count) => `${count} конт. LinkedIn для реферала`,
+      emptyDeckTitle: 'У цьому напрямі немає активних вакансій',
+      emptyDeckDesc: 'Перемкніться на «Усі» або додайте нову вакансію, щоб продовжити серію.',
+      emptyAllDoneTitle: 'Усі поточні вакансії опрацьовано',
+      emptyAllDoneDesc: 'Усі активні позиції вже у трекері або приховані. Оновіть живі вакансії NYC чи додайте нову.',
+      emptyNoJobsTitle: 'У черзі ще немає вакансій',
+      emptyNoJobsDesc: 'Оновіть живі дошки Мангеттена або додайте вакансію вручну, щоб почати Daily Grind.',
+      resetPassed: 'Показати всі напрями',
+      outreachTitle: 'Напишіть контакту про реферал',
+      outreachDesc: 'Скопіюйте коротке повідомлення, відкрийте людину в LinkedIn і переходьте до подачі.',
+      outreachEmptyTitle: (company) => `У ${company} ще немає збережених контактів`,
+      outreachEmptyDesc: 'Знайдіть людей у компанії через LinkedIn із готовим повідомленням вище, додайте контакт або переходьте одразу до подачі.',
+      appliedTodayEmpty: 'Сьогодні ще немає поданих заявок — оберіть вакансію, коли будете готові.',
+      backToDeck: 'Обрати іншу роль',
+      skipOutreach: 'Пропустити реферал',
+      nextToApply: 'Далі: Резюме та подача',
+      followUpTitle: (name) => `Ви вже написали ${name} у LinkedIn?`,
+      followUpBody: 'Позначте контакт як «Написано», щоб не забути, і переходьте одразу до адаптації резюме.',
+      yesMessagedContinue: 'Так, написано · Далі',
+      yesMessagedStay: 'Так, написати ще комусь',
+      notYet: 'Ще ні',
+      backToOutreach: 'Назад до реферала',
+      markMovedToTracker: 'Готово — У трекер',
+      movedTitle: 'Переміщено до трекера',
+      movedBody: (role, company) => `«${role}» у ${company} збережено в трекері зі статусом «Подано».`,
+      goodJobTitle: 'Чудова робота! Денну ціль виконано!',
+      goodJobSubtitle: (completed) =>
+        `Ви подали ${completed} адаптованих заявок сьогодні. Можна відпочити або продовжити серію!`,
+      momentumTitle: (completed, goal) => `${completed} із ${goal} виконано сьогодні`,
+      momentumSubtitle: (remaining) =>
+        `Чудовий темп — залишилося ${remaining} до денної цілі. За бажанням можна завершити раніше.`,
+      earlyWrapTitle: 'Гарна сесія — прогрес збережено',
+      earlyWrapSubtitle: (completed) =>
+        completed > 0
+          ? `Сьогодні подано ${completed} заявок. Усе вже збережено у вашому трекері.`
+          : 'Нічого страшного — повертайтеся до Story Mode у будь-який момент.',
+      nextRoleBtn: (nextNum, goal) => `Наступна роль (${nextNum} із ${goal})`,
+      keepGoingBtn: 'Продовжити (+1 вакансія)',
+      pushToGoal: (target) => `Підвищити ціль до ${target}`,
+      viewTracker: 'Відкрити трекер',
+      backToJobs: 'Назад до вакансій',
+      appliedTodayList: 'Подано сьогодні',
+      passStamp: 'ДАЛІ',
+      applyStamp: 'ПОДАТИ',
     },
   },
 };

@@ -27,8 +27,15 @@ import {
 import { DEFAULT_FORM_FILL_FIELDS, mergeFormFillDefaults } from './utils/formFill';
 import { type AccentColor, getAccentThemeColor, resolveInitialAccent } from './utils/accent';
 import { fetchLiveManhattanJobs } from './utils/liveJobsClient';
+import {
+  countAppliedToday,
+  DAILY_GRIND_STORAGE_KEY,
+  normalizeDailyGrindRecord,
+  type DailyGrindRecord,
+} from './utils/dailyGrind';
 import { AccentColorPicker } from './components/AccentColorPicker';
 import { AppSelect } from './components/AppSelect';
+import { DailyGrindMode } from './components/DailyGrindMode';
 import { IconTooltip } from './components/IconTooltip';
 import { JobsTab } from './components/JobsTab';
 import { JobDetailView } from './components/JobDetailView';
@@ -161,12 +168,16 @@ export function App() {
   const [lang, setLang] = useState<AppLanguage>(readInitialLanguage);
   const [activeTab, setActiveTab] = useState<AppTab>('jobs');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [storyModeOpen, setStoryModeOpen] = useState(false);
   const [focusContactId, setFocusContactId] = useState<string | undefined>(undefined);
   const [showAddJobModal, setShowAddJobModal] = useState(false);
   const [showAddAppModal, setShowAddAppModal] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(
     null
+  );
+  const [dailyGrind, setDailyGrind] = useState<DailyGrindRecord>(() =>
+    normalizeDailyGrindRecord(loadFromStorage<Partial<DailyGrindRecord> | null>(DAILY_GRIND_STORAGE_KEY, null))
   );
 
   const [resumes, setResumes] = useState<Record<JobTrack, ResumeData>>(() =>
@@ -341,6 +352,33 @@ export function App() {
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.applications, applications);
   }, [applications]);
+
+  useEffect(() => {
+    saveToStorage(DAILY_GRIND_STORAGE_KEY, dailyGrind);
+  }, [dailyGrind]);
+
+  const completedToday = useMemo(
+    () => countAppliedToday(dailyGrind, applications),
+    [dailyGrind, applications]
+  );
+
+  const handleUpdateDailyGoal = (nextGoal: number) => {
+    setDailyGrind((prev) => ({
+      ...normalizeDailyGrindRecord(prev),
+      goal: Math.max(1, Math.min(50, Math.round(nextGoal))),
+    }));
+  };
+
+  const handleCompleteStoryApplication = (job: JobListing, resumeUsed: string) => {
+    setDailyGrind((prev) => {
+      const normalized = normalizeDailyGrindRecord(prev);
+      const nextIds = normalized.completedJobIds.includes(job.id)
+        ? normalized.completedJobIds
+        : [...normalized.completedJobIds, job.id];
+      return { ...normalized, completedJobIds: nextIds };
+    });
+    handleMarkApplied(job, resumeUsed);
+  };
 
   const showToastWithUndo = useCallback((message: string, onUndo: () => void) => {
     setUndoBanner({ message, onUndo });
@@ -546,6 +584,7 @@ export function App() {
   const switchTab = (tab: AppTab) => {
     setActiveTab(tab);
     setSelectedJobId(null);
+    setStoryModeOpen(false);
   };
 
   const toggleTheme = () => {
@@ -675,7 +714,34 @@ export function App() {
         </header>
 
         <main className="mx-auto max-w-[1280px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8 sm:pb-28">
-          {activeTab === 'jobs' && selectedJob ? (
+          {activeTab === 'jobs' && storyModeOpen ? (
+            <DailyGrindMode
+              jobs={allJobs}
+              hiddenIds={hiddenIds}
+              applications={applications}
+              baseResumes={resumes}
+              coverLetterTemplate={coverLetterTemplate}
+              baseFormFillFields={formFillFields}
+              completedToday={completedToday}
+              dailyGoal={dailyGrind.goal}
+              syncingLiveJobs={syncingLiveJobs}
+              lang={lang}
+              t={t}
+              getWorkspaceForJob={(job) => workspaces[job.id] ?? ensureWorkspace(job)}
+              onUpdateWorkspace={handleUpdateWorkspace}
+              onUpdateBaseFormFillFields={handleUpdateFormFillFields}
+              onCompleteApplication={handleCompleteStoryApplication}
+              onUpdateDailyGoal={handleUpdateDailyGoal}
+              onOpenAddJob={() => setShowAddJobModal(true)}
+              onSyncLiveJobs={() => void handleSyncLiveJobs(true)}
+              onExit={() => setStoryModeOpen(false)}
+              onOpenTracker={() => {
+                setStoryModeOpen(false);
+                setSelectedJobId(null);
+                setActiveTab('tracker');
+              }}
+            />
+          ) : activeTab === 'jobs' && selectedJob ? (
             <JobDetailView
               job={selectedJob}
               baseResumes={resumes}
@@ -703,12 +769,19 @@ export function App() {
               workspaces={workspaces}
               applications={applications}
               syncingLiveJobs={syncingLiveJobs}
+              completedToday={completedToday}
+              dailyGoal={dailyGrind.goal}
               lang={lang}
               t={t}
               onOpenJob={handleOpenJob}
               onToggleHide={handleToggleHide}
               onOpenAddJob={() => setShowAddJobModal(true)}
               onSyncLiveJobs={() => void handleSyncLiveJobs(true)}
+              onStartDailyGrind={() => {
+                setSelectedJobId(null);
+                setStoryModeOpen(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
           ) : activeTab === 'resumes' ? (
             <ResumesTab
@@ -729,6 +802,7 @@ export function App() {
               onAddRow={handleAddAppRow}
               onDeleteRow={handleDeleteAppRow}
               onOpenLinkedJob={(jobId) => handleOpenJob(jobId)}
+              onBrowseJobs={() => switchTab('jobs')}
               showAddModal={showAddAppModal}
               onSetShowAddModal={setShowAddAppModal}
             />

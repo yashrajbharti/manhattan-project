@@ -1,5 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Columns2, ExternalLink, LayoutGrid, Map as MapIcon, RefreshCw, Search } from 'lucide-react';
+import {
+  Briefcase,
+  Columns2,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Flame,
+  LayoutGrid,
+  Map as MapIcon,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  SearchX,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type {
@@ -18,6 +32,7 @@ import {
   translateJobCardSummaries,
 } from '../utils/translateClient';
 import { AppSelect } from './AppSelect';
+import { EmptyState } from './EmptyState';
 import { IconTooltip } from './IconTooltip';
 import { JobCard } from './JobCard';
 import { ManhattanMap } from './ManhattanMap';
@@ -28,12 +43,15 @@ interface JobsTabProps {
   workspaces: Record<string, JobWorkspaceState>;
   applications: ApplicationRow[];
   syncingLiveJobs: boolean;
+  completedToday: number;
+  dailyGoal: number;
   lang: AppLanguage;
   t: Dictionary;
   onOpenJob: (jobId: string, focusContactId?: string) => void;
   onToggleHide: (jobId: string) => void;
   onOpenAddJob: () => void;
   onSyncLiveJobs: () => void;
+  onStartDailyGrind: () => void;
 }
 
 export const JobsTab: React.FC<JobsTabProps> = ({
@@ -42,12 +60,15 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   workspaces,
   applications,
   syncingLiveJobs,
+  completedToday,
+  dailyGoal,
   lang,
   t,
   onOpenJob,
   onToggleHide,
   onOpenAddJob,
   onSyncLiveJobs,
+  onStartDailyGrind,
 }) => {
   const [track, setTrack] = useState<JobTrack | 'all'>('all');
   const [source, setSource] = useState<JobSource | 'all'>('all');
@@ -151,8 +172,8 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   return (
     <section aria-label={t.jobs.heading}>
       {/* Page intro strip */}
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-3xl">
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             {t.jobs.heading}
           </h1>
@@ -169,6 +190,68 @@ export const JobsTab: React.FC<JobsTabProps> = ({
             </>
           )}
         </p>
+      </div>
+
+      {/* Daily Grind / Story Mode launch bar right below subtitle */}
+      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/[0.03] px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between dark:border-primary/25 dark:bg-primary/[0.04]">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary sm:mt-0"
+          >
+            <Flame className="h-4.5 w-4.5" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-display text-sm font-semibold text-foreground">
+                {t.grind.entryTitle}
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground/60">
+                ·
+              </span>
+              <span
+                data-testid="jobs-daily-progress"
+                className={`font-mono text-xs font-medium tabular-nums ${
+                  completedToday >= dailyGoal
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-primary'
+                }`}
+              >
+                {completedToday >= dailyGoal
+                  ? t.grind.goalHitShort(completedToday)
+                  : t.grind.todayProgress(completedToday, dailyGoal)}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t.grind.entrySubtitle}</p>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="hidden items-center gap-1 md:flex" aria-hidden="true">
+            {Array.from({ length: Math.min(dailyGoal, 10) }).map((_, idx) => (
+              <span
+                key={idx}
+                className={`h-1.5 rounded-full transition-colors ${
+                  dailyGoal > 5 ? 'w-2.5' : 'w-5'
+                } ${idx < completedToday ? 'bg-primary' : 'bg-primary/20 dark:bg-primary/25'}`}
+              />
+            ))}
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            data-testid="start-daily-grind-btn"
+            onClick={onStartDailyGrind}
+            className="h-9 w-full gap-1.5 px-4 text-xs font-semibold whitespace-nowrap sm:w-auto"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            {completedToday >= dailyGoal
+              ? t.grind.keepGrindingBtn
+              : completedToday > 0
+                ? t.grind.continueBtn
+                : t.grind.startBtn}
+          </Button>
+        </div>
       </div>
 
       {/* Filter & view toolbar */}
@@ -330,37 +413,74 @@ export const JobsTab: React.FC<JobsTabProps> = ({
 
       {/* Empty state */}
       {filteredJobs.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card px-6 py-14 text-center">
-          <p className="font-display text-base font-semibold text-foreground">
-            {t.jobs.emptyTitle}
-          </p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            {hasActiveFilters ? t.jobs.emptyFiltered : t.jobs.emptyAllHidden}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {hasActiveFilters && (
+        <EmptyState
+          testId="jobs-empty-state"
+          icon={
+            hasActiveFilters ? (
+              <SearchX className="h-5 w-5" />
+            ) : jobs.length === 0 ? (
+              <Briefcase className="h-5 w-5" />
+            ) : (
+              <EyeOff className="h-5 w-5" />
+            )
+          }
+          title={
+            jobs.length === 0 && !hasActiveFilters ? t.jobs.emptyNoneTitle : t.jobs.emptyTitle
+          }
+          description={
+            hasActiveFilters
+              ? t.jobs.emptyFiltered
+              : jobs.length === 0
+                ? t.jobs.emptyNoneDesc
+                : t.jobs.emptyAllHidden
+          }
+          actions={
+            <>
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setTrack('all');
+                    setSource('all');
+                    setQuery('');
+                  }}
+                >
+                  {t.jobs.resetFilters}
+                </Button>
+              )}
+              {hiddenCount > 0 && !showHidden && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowHidden(true)}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.jobs.showHidden} ({hiddenCount})
+                </Button>
+              )}
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setTrack('all');
-                  setSource('all');
-                  setQuery('');
-                }}
+                disabled={syncingLiveJobs}
+                onClick={onSyncLiveJobs}
               >
-                {t.jobs.resetFilters}
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${syncingLiveJobs ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                {syncingLiveJobs ? t.jobs.syncingLiveJobs : t.jobs.syncLiveJobs}
               </Button>
-            )}
-            {hiddenCount > 0 && !showHidden && (
-              <Button variant="outline" size="sm" onClick={() => setShowHidden(true)}>
-                {t.jobs.showHidden} ({hiddenCount})
+              <Button type="button" size="sm" onClick={onOpenAddJob}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.actions.addListing}
               </Button>
-            )}
-            <Button size="sm" onClick={onOpenAddJob}>
-              {t.actions.addListing}
-            </Button>
-          </div>
-        </div>
+            </>
+          }
+        />
       ) : viewMode === 'map' ? (
         <ManhattanMap
           jobs={filteredJobs}
