@@ -502,6 +502,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                         ariaLabel={`Status for ${row.role} at ${row.company}`}
                         size="sm"
                         triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2.5 pr-2 text-[11px] font-medium leading-tight shadow-none ${STATUS_PILL_CLS[row.status]}`}
+                        iconClassName="text-current"
                         contentClassName="min-w-[140px]"
                         options={statusOptions}
                       />
@@ -533,6 +534,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                           />
                         }
                         triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2 pr-2 text-[11px] font-medium leading-tight shadow-none ${TRACK_PILL_CLS[row.track]}`}
+                        iconClassName="text-current"
                         contentClassName="min-w-[126px]"
                         options={trackShortOptions}
                       />

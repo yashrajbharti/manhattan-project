@@ -21,6 +21,7 @@ interface AppSelectProps<T extends string = string> {
   id?: string;
   size?: 'sm' | 'default';
   triggerClassName?: string;
+  iconClassName?: string;
   contentClassName?: string;
   align?: 'start' | 'center' | 'end';
   leadingIcon?: React.ReactNode;
@@ -35,6 +36,7 @@ export function AppSelect<T extends string = string>({
   id,
   size = 'default',
   triggerClassName,
+  iconClassName,
   contentClassName,
   align = 'start',
   leadingIcon,
@@ -56,6 +58,7 @@ export function AppSelect<T extends string = string>({
         id={id}
         size={size}
         aria-label={ariaLabel}
+        iconClassName={iconClassName}
         className={cn(
           'bg-card text-xs text-foreground border-input hover:bg-muted/50 dark:bg-card dark:hover:bg-muted/60',
           triggerClassName
