@@ -4,22 +4,22 @@ export const DEFAULT_FORM_FILL_FIELDS: FormFillField[] = [
   {
     id: 'ff-full-name',
     label: 'Full legal name',
-    value: 'Anastasiia Khalkovska',
+    value: 'John Doe',
     placeholder: 'Full legal name',
     category: 'personal',
   },
   {
     id: 'ff-email',
     label: 'Email address',
-    value: 'khalkovska2497@gmail.com',
+    value: 'john.doe@example.com',
     placeholder: 'you@example.com',
     category: 'personal',
   },
   {
     id: 'ff-phone',
     label: 'Phone number',
-    value: '347-438-7865',
-    placeholder: '347-000-0000',
+    value: '212-555-0142',
+    placeholder: '212-555-0142',
     category: 'personal',
   },
   {
@@ -32,15 +32,15 @@ export const DEFAULT_FORM_FILL_FIELDS: FormFillField[] = [
   {
     id: 'ff-city-state',
     label: 'City & State',
-    value: 'Brooklyn, NY',
-    placeholder: 'Brooklyn, NY',
+    value: 'New York, NY',
+    placeholder: 'New York, NY',
     category: 'personal',
   },
   {
     id: 'ff-zip',
     label: 'ZIP / Postal code',
     value: '',
-    placeholder: 'Add Brooklyn ZIP code (e.g. 11225)',
+    placeholder: 'Add ZIP code (e.g. 10001)',
     category: 'personal',
   },
   {

@@ -299,6 +299,42 @@ export function buildStarterContacts(
       },
     ];
   }
+  if (track === 'eng') {
+    return [
+      {
+        id: `${idPrefix}-c1`,
+        name: 'Engineering Leadership',
+        role: 'Engineering Manager / Staff Engineer',
+        note: `Connect with engineering leaders at ${company}`,
+        linkedinUrl: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`Engineering Manager ${company} New York`)}`,
+      },
+      {
+        id: `${idPrefix}-c2`,
+        name: 'Technical Recruiting',
+        role: 'Engineering Recruiter',
+        note: 'Reach out for role context or referral',
+        linkedinUrl: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`Technical Recruiter ${company} New York`)}`,
+      },
+    ];
+  }
+  if (track === 'design') {
+    return [
+      {
+        id: `${idPrefix}-c1`,
+        name: 'Design Leadership',
+        role: 'Head of Design / Design Manager',
+        note: `Connect with design leaders at ${company}`,
+        linkedinUrl: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`Product Design Manager ${company} New York`)}`,
+      },
+      {
+        id: `${idPrefix}-c2`,
+        name: 'Design Recruiting',
+        role: 'Product & Design Recruiter',
+        note: 'Reach out for portfolio review or referral',
+        linkedinUrl: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`Design Recruiter ${company} New York`)}`,
+      },
+    ];
+  }
   return [
     {
       id: `${idPrefix}-c1`,

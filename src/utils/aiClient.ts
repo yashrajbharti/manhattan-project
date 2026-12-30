@@ -353,7 +353,7 @@ export async function aiGenerateCoverTemplate(params: {
       {
         role: 'system',
         content:
-          'Rewrite Anastasiia Khalkovska’s cover letter opening and closing paragraphs (Brooklyn NY, Manhattan commute, U.S. work authorized, no sponsorship). If the user gave a specific company/role, mention them naturally; otherwise keep {{role}} and {{company}} placeholders. Reply strictly in this format:\nOPENING: <1-2 sentences>\nCLOSING: <1-2 sentences>\nSIGNOFF: <e.g. Warm regards,>',
+          'Rewrite the candidate’s cover letter opening and closing paragraphs (New York area, Manhattan commute, U.S. work authorized, no sponsorship). If the user gave a specific company/role, mention them naturally; otherwise keep {{role}} and {{company}} placeholders. Reply strictly in this format:\nOPENING: <1-2 sentences>\nCLOSING: <1-2 sentences>\nSIGNOFF: <e.g. Warm regards,>',
       },
       {
         role: 'user',
@@ -368,4 +368,78 @@ export async function aiGenerateCoverTemplate(params: {
   );
 
   return parseCoverTemplateParts(raw, params.currentTemplate);
+}
+
+export async function aiTranslateText(
+  text: string,
+  source: 'en' | 'uk',
+  target: 'en' | 'uk'
+): Promise<string> {
+  if (!text.trim() || source === target) return text;
+  const worker = ensureWorker();
+  const requestId = `req-${++requestCounter}`;
+  if (snapshot.workerState === 'idle' || snapshot.workerState === 'error') {
+    updateSnapshot({
+      workerState: 'loading',
+      workerProgress: 2,
+      workerStatusText: 'Loading Transformers.js translator...',
+    });
+  } else {
+    updateSnapshot({
+      workerState: 'generating',
+      workerStatusText: 'Translating in browser...',
+    });
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    pendingRequests.set(requestId, { resolve, reject });
+    worker.postMessage({
+      type: 'translate',
+      requestId,
+      text,
+      source,
+      target,
+    });
+  });
+}
+
+export async function aiEnhanceParsedResume(
+  parsed: ResumeData,
+  rawText: string
+): Promise<ResumeData> {
+  const snippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 1600);
+  const raw = await runInBrowserWorker(
+    [
+      {
+        role: 'system',
+        content:
+          'You are an accurate resume parser. Given raw resume text, extract a clean professional headline, a 2-sentence About summary, and 3 concise Summary bullets without inventing any facts. Reply strictly in this format:\nHEADLINE: <role title | top 3 skills>\nABOUT: <2 concise sentences>\nBULLETS:\n- <bullet 1>\n- <bullet 2>\n- <bullet 3>',
+      },
+      {
+        role: 'user',
+        content: `Candidate: ${parsed.fullName}\nRaw resume text:\n${snippet}`,
+      },
+    ],
+    240
+  );
+
+  const cleaned = cleanAiPlainText(raw);
+  const headlineMatch = cleaned.match(/HEADLINE:\s*([^\n]+)/i);
+  const aboutMatch = cleaned.match(/ABOUT:\s*([\s\S]*?)(?=\n\s*BULLETS:|$)/i);
+  const bulletsMatch = cleaned.match(/BULLETS:\s*([\s\S]+)/i);
+  const parsedBullets = bulletsMatch
+    ? bulletsMatch[1]
+        .split('\n')
+        .map((l) => l.replace(/^\s*[-*•]\s*/, '').trim())
+        .filter((l) => l.length > 12)
+        .slice(0, 4)
+    : [];
+
+  return {
+    ...parsed,
+    headline: headlineMatch?.[1]?.trim() || parsed.headline,
+    about: aboutMatch?.[1]?.trim() || parsed.about,
+    summary: parsedBullets.length > 0 ? parsedBullets : parsed.summary,
+    updatedAt: new Date().toISOString(),
+  };
 }

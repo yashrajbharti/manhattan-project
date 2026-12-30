@@ -794,12 +794,134 @@ export const INITIAL_JOBS: JobListing[] = [
       { id: 'c-bms-1', name: 'Jonathan Park', role: 'Associate Director, Medical Ops', note: 'NYC office', linkedinUrl: linkedInSearch('Jonathan Park', 'Bristol Myers Squibb') },
     ],
   },
+  {
+    id: 'job-oscar-eng',
+    title: 'Senior Software Engineer, Member Experience',
+    company: 'Oscar Health',
+    track: 'eng',
+    neighborhood: 'SoHo',
+    address: '75 Varick St, New York, NY 10013',
+    lat: 40.7235,
+    lng: -74.0063,
+    workMode: 'Hybrid',
+    salaryRange: '$165,000–$195,000',
+    employmentType: 'Full-time',
+    source: 'Greenhouse',
+    postedLabel: '1d ago',
+    postedDaysAgo: 1,
+    applyUrl: 'https://www.linkedin.com/jobs/search/?keywords=Oscar+Health+Software+Engineer&location=New+York%2C+NY',
+    summary:
+      'Build TypeScript, React, and Go/Python services powering member care navigation and claims transparency in SoHo.',
+    description: [
+      'Architect and ship reliable web applications and APIs used by over 1M members to find care, estimate costs, and manage prescriptions.',
+    ],
+    requirements: [
+      '4+ years of full-stack experience with TypeScript, React, and modern backend services.',
+      'Experience with distributed systems, PostgreSQL, and automated testing.',
+    ],
+    keywords: ['typescript', 'react', 'software engineer', 'apis', 'postgresql', 'full-stack'],
+    contacts: [
+      { id: 'c-oscar-eng-1', name: 'Engineering Recruiting', role: 'Technical Recruiter', note: 'SoHo HQ', linkedinUrl: linkedInSearch('Technical Recruiter', 'Oscar Health') },
+    ],
+  },
+  {
+    id: 'job-flatiron-eng',
+    title: 'Full-Stack Software Engineer, Clinical Data',
+    company: 'Flatiron Health',
+    track: 'eng',
+    neighborhood: 'SoHo',
+    address: '233 Spring St, New York, NY 10013',
+    lat: 40.7253,
+    lng: -74.0044,
+    workMode: 'Hybrid',
+    salaryRange: '$155,000–$185,000',
+    employmentType: 'Full-time',
+    source: 'Greenhouse',
+    postedLabel: '2d ago',
+    postedDaysAgo: 2,
+    applyUrl: 'https://www.linkedin.com/jobs/search/?keywords=Flatiron+Health+Software+Engineer&location=New+York%2C+NY',
+    summary:
+      'Develop clinical research tooling and EHR data pipelines in collaboration with oncology clinicians and product teams.',
+    description: [
+      'Build high-throughput web interfaces and data processing workflows supporting oncology research across partner clinics.',
+    ],
+    requirements: [
+      '3+ years building production web applications in TypeScript/React and Python or Node.js.',
+      'Strong focus on code quality, data privacy, and cross-functional collaboration.',
+    ],
+    keywords: ['typescript', 'react', 'python', 'node.js', 'software engineer', 'clinical data'],
+    contacts: [
+      { id: 'c-flatiron-eng-1', name: 'Engineering Leadership', role: 'Engineering Manager', note: 'SoHo office', linkedinUrl: linkedInSearch('Engineering Manager', 'Flatiron Health') },
+    ],
+  },
+  {
+    id: 'job-zocdoc-design',
+    title: 'Senior Product Designer, Patient Booking',
+    company: 'Zocdoc',
+    track: 'design',
+    neighborhood: 'SoHo',
+    address: '568 Broadway, New York, NY 10012',
+    lat: 40.7243,
+    lng: -73.9977,
+    workMode: 'Hybrid',
+    salaryRange: '$150,000–$180,000',
+    employmentType: 'Full-time',
+    source: 'Greenhouse',
+    postedLabel: '1d ago',
+    postedDaysAgo: 1,
+    applyUrl: 'https://www.linkedin.com/jobs/search/?keywords=Zocdoc+Product+Designer&location=New+York%2C+NY',
+    summary:
+      'Design intuitive patient search, insurance verification, and appointment booking experiences in SoHo.',
+    description: [
+      'Lead end-to-end UX research, interaction design, and design-system evolution for core patient discovery flows.',
+    ],
+    requirements: [
+      '4+ years of product design experience shipping consumer or marketplace web/mobile products.',
+      'Strong Figma, prototyping, and usability testing portfolio.',
+    ],
+    keywords: ['product designer', 'figma', 'ux research', 'design systems', 'prototyping'],
+    contacts: [
+      { id: 'c-zocdoc-des-1', name: 'Design Team', role: 'Product Design Manager', note: 'SoHo HQ', linkedinUrl: linkedInSearch('Product Design Manager', 'Zocdoc') },
+    ],
+  },
+  {
+    id: 'job-headway-design',
+    title: 'Product Designer, Design Systems & Growth',
+    company: 'Headway',
+    track: 'design',
+    neighborhood: 'Flatiron',
+    address: '115 E 23rd St, New York, NY 10010',
+    lat: 40.7396,
+    lng: -73.9854,
+    workMode: 'Hybrid',
+    salaryRange: '$145,000–$175,000',
+    employmentType: 'Full-time',
+    source: 'Lever',
+    postedLabel: '3d ago',
+    postedDaysAgo: 3,
+    applyUrl: 'https://www.linkedin.com/jobs/search/?keywords=Headway+Product+Designer&location=New+York%2C+NY',
+    summary:
+      'Shape accessible design systems and onboarding flows helping patients connect with in-network mental health providers.',
+    description: [
+      'Partner with product managers and frontend engineers to craft WCAG-compliant components and streamlined onboarding.',
+    ],
+    requirements: [
+      '3+ years in product or UX/UI design with strong systems thinking.',
+      'Experience with Figma variables, accessibility standards, and user interviews.',
+    ],
+    keywords: ['product designer', 'design systems', 'figma', 'accessibility', 'ux/ui'],
+    contacts: [
+      { id: 'c-headway-des-1', name: 'Design Recruiting', role: 'Design Recruiter', note: 'Flatiron HQ', linkedinUrl: linkedInSearch('Design Recruiter', 'Headway') },
+    ],
+  },
 ];
 
 const TRACK_RESUME_NAME: Record<JobListing['track'], string> = {
   hr: 'HR & Compliance',
   pharmacy: 'Pharmacy',
   pm: 'Manager',
+  eng: 'Engineering',
+  design: 'Design',
 };
 
 function isoDaysAgo(daysAgo: number): string {

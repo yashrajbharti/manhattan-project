@@ -24,6 +24,7 @@ import type {
   JobTrack,
   JobWorkspaceState,
   JobsViewMode,
+  UserPreferences,
 } from '../types';
 import { JOB_SOURCES } from '../types';
 import { buildManhattanJobBoardLinks, filterJobs } from '../utils/filters';
@@ -43,6 +44,7 @@ interface JobsTabProps {
   hiddenIds: string[];
   workspaces: Record<string, JobWorkspaceState>;
   applications: ApplicationRow[];
+  userPrefs?: UserPreferences;
   syncingLiveJobs: boolean;
   completedToday: number;
   dailyGoal: number;
@@ -53,6 +55,7 @@ interface JobsTabProps {
   onOpenAddJob: () => void;
   onSyncLiveJobs: () => void;
   onOpenTutorial: () => void;
+  onOpenSetup?: () => void;
   onStartDailyGrind: () => void;
 }
 
@@ -61,6 +64,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   hiddenIds,
   workspaces,
   applications,
+  userPrefs,
   syncingLiveJobs,
   completedToday,
   dailyGoal,
@@ -71,6 +75,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   onOpenAddJob,
   onSyncLiveJobs,
   onOpenTutorial,
+  onOpenSetup,
   onStartDailyGrind,
 }) => {
   const [track, setTrack] = useState<JobTrack | 'all'>('all');
@@ -79,6 +84,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   const [showHidden, setShowHidden] = useState(false);
   const [viewMode, setViewMode] = useState<JobsViewMode>('list');
   const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
+  const [useRolePrefs, setUseRolePrefs] = useState(true);
 
   const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
 
@@ -90,13 +96,35 @@ export const JobsTab: React.FC<JobsTabProps> = ({
     return map;
   }, [applications]);
 
-  const filteredJobs = useMemo(
-    () =>
-      filterJobs(jobs, { track, source, query, hiddenIds, showHidden }).sort(
-        (a, b) => a.postedDaysAgo - b.postedDaysAgo
-      ),
-    [jobs, track, source, query, hiddenIds, showHidden]
+  const hasCustomPrefs = Boolean(
+    userPrefs &&
+      (userPrefs.selectedTracks.length > 0 || userPrefs.targetRoles.length > 0)
   );
+
+  const filteredJobs = useMemo(() => {
+    const base = filterJobs(jobs, { track, source, query, hiddenIds, showHidden });
+    const prefTracks =
+      useRolePrefs && userPrefs && userPrefs.selectedTracks.length > 0 && track === 'all'
+        ? new Set(userPrefs.selectedTracks)
+        : null;
+    const trackScoped = prefTracks ? base.filter((j) => prefTracks.has(j.track)) : base;
+
+    const targetTokens =
+      useRolePrefs && userPrefs && userPrefs.targetRoles.length > 0
+        ? userPrefs.targetRoles.map((r) => r.toLowerCase())
+        : [];
+
+    return [...trackScoped].sort((a, b) => {
+      if (targetTokens.length > 0) {
+        const hayA = `${a.title} ${a.summary} ${a.keywords.join(' ')}`.toLowerCase();
+        const hayB = `${b.title} ${b.summary} ${b.keywords.join(' ')}`.toLowerCase();
+        const scoreA = targetTokens.filter((tok) => hayA.includes(tok)).length;
+        const scoreB = targetTokens.filter((tok) => hayB.includes(tok)).length;
+        if (scoreA !== scoreB) return scoreB - scoreA;
+      }
+      return a.postedDaysAgo - b.postedDaysAgo;
+    });
+  }, [jobs, track, source, query, hiddenIds, showHidden, useRolePrefs, userPrefs]);
 
   // Translated card summaries when viewing in Ukrainian (cached locally + batched on demand)
   const [ukSummaries, setUkSummaries] = useState<Record<string, string>>(() => {
@@ -157,12 +185,30 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   const hiddenCount = jobs.length - activeOpenCount;
   const hasActiveFilters = track !== 'all' || source !== 'all' || query.trim() !== '';
 
-  const trackFilters: Array<{ value: JobTrack | 'all'; label: string }> = [
+  const allTrackFilters: Array<{ value: JobTrack | 'all'; label: string }> = [
     { value: 'all', label: t.jobs.all },
     { value: 'hr', label: t.tracksShort.hr },
     { value: 'pharmacy', label: t.tracksShort.pharmacy },
     { value: 'pm', label: t.tracks.pm },
+    { value: 'eng', label: t.tracksShort.eng },
+    { value: 'design', label: t.tracksShort.design },
   ];
+
+  const trackFilters = useMemo(() => {
+    if (useRolePrefs && userPrefs && userPrefs.selectedTracks.length > 0) {
+      const allowed = new Set<JobTrack>(userPrefs.selectedTracks);
+      return allTrackFilters.filter(
+        (item) => item.value === 'all' || allowed.has(item.value)
+      );
+    }
+    return allTrackFilters;
+  }, [useRolePrefs, userPrefs, t.jobs.all, t.tracksShort, t.tracks.pm]);
+
+  useEffect(() => {
+    if (track !== 'all' && !trackFilters.some((f) => f.value === track)) {
+      setTrack('all');
+    }
+  }, [track, trackFilters]);
 
   const sourceOptions = useMemo(
     () => [
@@ -193,7 +239,37 @@ export const JobsTab: React.FC<JobsTabProps> = ({
               {t.actions.watchTutorial}
             </Button>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{t.jobs.subtitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {userPrefs?.fullName && userPrefs.fullName !== 'John Doe'
+              ? `Personalized for ${userPrefs.fullName}. `
+              : ''}
+            {t.jobs.subtitle}
+          </p>
+          {hasCustomPrefs && userPrefs && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setUseRolePrefs((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
+                  useRolePrefs
+                    ? 'border-primary/30 bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {useRolePrefs ? 'Showing your role preferences' : 'Showing all roles'}
+                {userPrefs.targetRoles.length > 0 && ` (${userPrefs.targetRoles.join(', ')})`}
+              </button>
+              {onOpenSetup && (
+                <button
+                  type="button"
+                  onClick={onOpenSetup}
+                  className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                >
+                  Edit preferences
+                </button>
+              )}
+            </div>
+          )}
         </div>
         <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
           <span className="font-mono font-medium text-foreground">{activeOpenCount}</span>{' '}

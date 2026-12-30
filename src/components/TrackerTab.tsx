@@ -79,12 +79,17 @@ const TRACK_PILL_CLS: Record<JobTrack, string> = {
   pharmacy:
     'border-teal-500/45 bg-teal-500/10 text-teal-800 hover:bg-teal-500/18 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/24',
   pm: 'border-orange-500/45 bg-orange-500/10 text-orange-800 hover:bg-orange-500/18 dark:border-orange-400/35 dark:bg-orange-500/15 dark:text-orange-200 dark:hover:bg-orange-500/24',
+  eng: 'border-blue-500/45 bg-blue-500/10 text-blue-800 hover:bg-blue-500/18 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/24',
+  design:
+    'border-pink-500/45 bg-pink-500/10 text-pink-800 hover:bg-pink-500/18 dark:border-pink-400/35 dark:bg-pink-500/15 dark:text-pink-200 dark:hover:bg-pink-500/24',
 };
 
 const TRACK_DOT_CLS: Record<JobTrack, string> = {
   hr: 'bg-[#8B5CF6]',
   pharmacy: 'bg-[#0D9488]',
   pm: 'bg-[#EA580C]',
+  eng: 'bg-[#2563EB]',
+  design: 'bg-[#DB2777]',
 };
 
 export const TrackerTab: React.FC<TrackerTabProps> = ({
@@ -139,6 +144,8 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       { value: 'hr' as JobTrack, label: t.tracks.hr },
       { value: 'pharmacy' as JobTrack, label: t.tracks.pharmacy },
       { value: 'pm' as JobTrack, label: t.tracks.pm },
+      { value: 'eng' as JobTrack, label: t.tracks.eng },
+      { value: 'design' as JobTrack, label: t.tracks.design },
     ],
     [t.tracks]
   );
@@ -148,6 +155,8 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       { value: 'hr' as JobTrack, label: t.tracksShort.hr },
       { value: 'pharmacy' as JobTrack, label: t.tracksShort.pharmacy },
       { value: 'pm' as JobTrack, label: t.tracksShort.pm },
+      { value: 'eng' as JobTrack, label: t.tracksShort.eng },
+      { value: 'design' as JobTrack, label: t.tracksShort.design },
     ],
     [t.tracksShort]
   );
@@ -207,7 +216,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     const csv = applicationsToCsv(filteredRows);
     downloadTextFile(
       csv,
-      `anastasiia_manhattan_applications_${getTodayIso()}.csv`,
+      `manhattan_applications_${getTodayIso()}.csv`,
       'text/csv;charset=utf-8'
     );
   };

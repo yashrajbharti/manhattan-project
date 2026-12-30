@@ -17,10 +17,19 @@ type WorkerRequest =
       requestId: string;
       messages: ChatMessage[];
       maxNewTokens?: number;
+    }
+  | {
+      type: 'translate';
+      requestId: string;
+      text: string;
+      source: 'en' | 'uk';
+      target: 'en' | 'uk';
     };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let generatorPromise: Promise<any> | null = null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const translatorPromises = new Map<string, Promise<any>>();
 let loadedDevice: 'webgpu' | 'wasm' = 'wasm';
 
 async function detectDevice(): Promise<'webgpu' | 'wasm'> {
@@ -152,6 +161,77 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
         type: 'error',
         requestId: msg.requestId,
         error: err instanceof Error ? err.message : 'In-browser AI generation failed.',
+      });
+    }
+    return;
+  }
+
+  if (msg.type === 'translate') {
+    try {
+      const pairKey = `${msg.source}-${msg.target}`;
+      const modelId =
+        pairKey === 'en-uk'
+          ? 'Xenova/opus-mt-en-uk'
+          : pairKey === 'uk-en'
+            ? 'Xenova/opus-mt-uk-en'
+            : 'Xenova/opus-mt-en-uk';
+
+      let translatorPromise = translatorPromises.get(pairKey);
+      if (!translatorPromise) {
+        translatorPromise = (async () => {
+          self.postMessage({
+            type: 'progress',
+            percent: 5,
+            status: `Loading Transformers.js translator (${pairKey})...`,
+          });
+          const pipe = await pipeline('translation', modelId, {
+            dtype: 'q8',
+            device: 'wasm',
+            progress_callback: (info: { status?: string; progress?: number }) => {
+              if ('progress' in info && typeof info.progress === 'number') {
+                const pct = Math.max(5, Math.min(99, Math.round(info.progress)));
+                self.postMessage({
+                  type: 'progress',
+                  percent: pct,
+                  status: `Downloading translator (${pct}%)...`,
+                });
+              }
+            },
+          });
+          self.postMessage({
+            type: 'ready',
+            model: modelId,
+            device: 'wasm',
+          });
+          return pipe;
+        })().catch((err) => {
+          translatorPromises.delete(pairKey);
+          throw err;
+        });
+        translatorPromises.set(pairKey, translatorPromise);
+      }
+
+      const pipe = await translatorPromise;
+      self.postMessage({
+        type: 'generating',
+        requestId: msg.requestId,
+      });
+
+      const out = await pipe(msg.text, { max_length: 512 });
+      const first = Array.isArray(out) ? out[0] : out;
+      const translatedText =
+        typeof first?.translation_text === 'string' ? first.translation_text : msg.text;
+
+      self.postMessage({
+        type: 'result',
+        requestId: msg.requestId,
+        text: translatedText.trim(),
+      });
+    } catch (err) {
+      self.postMessage({
+        type: 'error',
+        requestId: msg.requestId,
+        error: err instanceof Error ? err.message : 'Transformers.js translation failed.',
       });
     }
   }

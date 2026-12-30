@@ -2,7 +2,13 @@ import type { JobSource, JobTrack, WorkMode } from '../types';
 import { MANHATTAN_NEIGHBORHOODS } from '../types';
 
 const EXCLUDED_TITLE_RE =
-  /\b(software engineer|frontend engineer|backend engineer|full[- ]?stack|staff engineer|principal engineer|machine learning engineer|ml engineer|data scientist|data engineer|devops|site reliability|sre|security engineer|ios engineer|android engineer|account executive|sales development|sdr\b|bdr\b|solutions architect|counsel|attorney|paralegal|registered nurse|nurse practitioner|physician|psychiatrist|therapist|psychologist|dentist)\b/i;
+  /\b(account executive|sales development|sdr\b|bdr\b|solutions architect|counsel|attorney|paralegal|registered nurse|nurse practitioner|physician|psychiatrist|therapist|psychologist|dentist)\b/i;
+
+const ENG_TITLE_RE =
+  /\b(software engineer|frontend engineer|backend engineer|full[- ]?stack|staff engineer|principal engineer|machine learning engineer|ml engineer|data engineer|devops|site reliability|sre|security engineer|ios engineer|android engineer|platform engineer|systems engineer|developer)\b/i;
+
+const DESIGN_TITLE_RE =
+  /\b(product designer|ux designer|ui designer|ui\/ux|ux\/ui|interaction designer|visual designer|brand designer|design systems|design lead|graphic designer)\b/i;
 
 const PHARMACY_TITLE_RE =
   /\b(pharmac\w*|rx|prescription\w*|medication\w*|dispens\w*|formulary|prior authorization|clinical pharmacy|drug safety|pharmacovigilance)\b/i;
@@ -14,13 +20,15 @@ const PM_TITLE_RE =
   /\b(project manager|product manager|program manager|project coordinator|product operations|program operations|operations manager|delivery manager|clinical operations manager|implementation manager|scrum master)\b/i;
 
 /**
- * Classifies a job title into one of Anastasiia's three tracks (`hr`, `pharmacy`, `pm`),
- * or returns null if the role is outside her target fields.
+ * Classifies a job title into one of the supported tracks (`hr`, `pharmacy`, `pm`, `eng`, `design`),
+ * or returns null if the role is outside the supported fields.
  */
 export function classifyJobTrack(title: string, extraContext = ''): JobTrack | null {
   const t = (title || '').trim();
   if (!t || EXCLUDED_TITLE_RE.test(t)) return null;
 
+  if (ENG_TITLE_RE.test(t)) return 'eng';
+  if (DESIGN_TITLE_RE.test(t)) return 'design';
   if (PHARMACY_TITLE_RE.test(t)) return 'pharmacy';
   if (HR_TITLE_RE.test(t)) return 'hr';
   if (PM_TITLE_RE.test(t)) return 'pm';
@@ -184,6 +192,8 @@ export function extractKeywordsFromJob(title: string, text: string, track: JobTr
     hr: ['HR Operations', 'Compliance', 'Onboarding', 'People Ops'],
     pharmacy: ['Pharmacy', 'Healthcare', 'Medication Operations', 'Compliance'],
     pm: ['Management', 'Operations', 'Cross-functional', 'Delivery'],
+    eng: ['TypeScript', 'React', 'APIs', 'Cloud'],
+    design: ['Figma', 'Design Systems', 'User Research', 'Prototyping'],
   };
   return Array.from(new Set([...found, ...defaults[track]])).slice(0, 5);
 }
@@ -218,7 +228,7 @@ export interface ParsedLinkedInJob {
 
 /**
  * Parses copied LinkedIn (or general job board) text into structured job listing fields
- * so Anastasiia can paste any LinkedIn job post and auto-fill the form in 1 click.
+ * so the user can paste any LinkedIn job post and auto-fill the form in 1 click.
  */
 export function parseLinkedInJobPaste(rawText: string): ParsedLinkedInJob {
   const cleaned = (rawText || '').replace(/\r/g, '').trim();

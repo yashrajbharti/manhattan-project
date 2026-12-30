@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { AlertCircle, Columns2, Download, Eye, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { AlertCircle, Columns2, Download, Eye, FileUp, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,6 +13,7 @@ import type {
 import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from '../data/defaultResumes';
 import { DEFAULT_FORM_FILL_FIELDS } from '../utils/formFill';
 import { applyResumeStyleToBase, findPlaceholders } from '../utils/tailor';
+import { extractTextFromResumeFile, parseResumeFileToData, parseResumeTextToData } from '../utils/resumeParser';
 import {
   buildCoverLetterTemplateText,
   buildResumeFilename,
@@ -22,6 +23,7 @@ import {
 } from '../utils/pdfExport';
 import type { Dictionary } from '../utils/i18n';
 import {
+  aiEnhanceParsedResume,
   aiGenerateCoverTemplate,
   aiRefineBaseResume,
   useBrowserAiWorker,
@@ -68,9 +70,54 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeReveal, setResumeReveal] = useState(false);
   const [resumeError, setResumeError] = useState('');
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const aiWorker = useBrowserAiWorker();
 
-  const isResumeTrack = active === 'hr' || active === 'pharmacy' || active === 'pm';
+  const handleUploadResumeFile = async (file: File | undefined) => {
+    if (!file || !isResumeTrack) return;
+    setUploadingResume(true);
+    setResumeError('');
+    try {
+      const opts = {
+        track: active,
+        fallbackName: resumes[active].fullName,
+        fallbackEmail: resumes[active].email,
+        fallbackPhone: resumes[active].phone,
+        fallbackLocation: resumes[active].location,
+        fallbackLinkedin: resumes[active].linkedinUrl,
+      };
+      if (file.name.toLowerCase().endsWith('.json')) {
+        const parsed = await parseResumeFileToData(file, opts);
+        onUpdateResume(active, parsed);
+      } else {
+        const rawText = await extractTextFromResumeFile(file);
+        const parsed = parseResumeTextToData(rawText, { ...opts, fileName: file.name });
+        onUpdateResume(active, parsed);
+        setResumeReveal(true);
+        window.setTimeout(() => setResumeReveal(false), 1200);
+
+        // Feed extracted text to Transformers.js AI to polish headline, about & summary
+        try {
+          const enhanced = await aiEnhanceParsedResume(parsed, rawText);
+          onUpdateResume(active, enhanced);
+        } catch {
+          // Keep deterministic parse if browser AI is unavailable
+        }
+      }
+    } catch (err) {
+      setResumeError(err instanceof Error ? err.message : 'Could not parse uploaded resume.');
+    } finally {
+      setUploadingResume(false);
+    }
+  };
+
+  const isResumeTrack =
+    active === 'hr' ||
+    active === 'pharmacy' ||
+    active === 'pm' ||
+    active === 'eng' ||
+    active === 'design';
   const activeResume = isResumeTrack ? resumes[active] : resumes.hr;
   const placeholders = useMemo(() => findPlaceholders(activeResume), [activeResume]);
 
@@ -162,6 +209,8 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
               { id: 'hr', label: t.tracks.hr },
               { id: 'pharmacy', label: t.tracks.pharmacy },
               { id: 'pm', label: t.tracks.pm },
+              { id: 'eng', label: t.tracks.eng },
+              { id: 'design', label: t.tracks.design },
               { id: 'cover-template', label: t.resumes.coverTemplateTab },
               { id: 'form-fill', label: t.resumes.formFillTab },
             ] as Array<{ id: StudioSection; label: string }>
@@ -270,16 +319,45 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
 
           {isResumeTrack && (
             <>
-              <IconTooltip label={t.actions.originalPdf}>
-                <a
-                  href={activeResume.originalPdfPath}
-                  download={activeResume.originalPdfName}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-muted whitespace-nowrap transition-colors"
+              <input
+                ref={uploadInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt,.md,.rtf,.json"
+                className="hidden"
+                onChange={(e) => {
+                  void handleUploadResumeFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+              <IconTooltip label="Upload .pdf, .docx, .txt, or .md to convert into this format">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={uploadingResume}
+                  onClick={() => uploadInputRef.current?.click()}
+                  className="text-xs"
                 >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t.actions.originalPdf}
-                </a>
+                  {uploadingResume ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  Upload resume
+                </Button>
               </IconTooltip>
+              {activeResume.originalPdfPath && (
+                <IconTooltip label={t.actions.originalPdf}>
+                  <a
+                    href={activeResume.originalPdfPath}
+                    download={activeResume.originalPdfName}
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-muted whitespace-nowrap transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.actions.originalPdf}
+                  </a>
+                </IconTooltip>
+              )}
               <IconTooltip label={t.actions.downloadPdf}>
                 <Button
                   size="sm"
@@ -304,7 +382,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   onClick={() =>
                     downloadTextFile(
                       buildCoverLetterTemplateText(coverLetterTemplate, resumes.hr),
-                      'anastasiia_khalkovska_cover_letter_template.txt'
+                      `${(resumes.hr.fullName || 'john_doe').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_cover_letter_template.txt`
                     )
                   }
                   className="text-xs"

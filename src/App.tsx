@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Briefcase, FileText, Languages, Moon, Plus, Sun, Table2 } from 'lucide-react';
+import { Briefcase, FileText, Languages, Moon, Plus, Sun, Table2, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type {
@@ -11,6 +11,7 @@ import type {
   JobTrack,
   JobWorkspaceState,
   ResumeData,
+  UserPreferences,
 } from './types';
 import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from './data/defaultResumes';
 import { INITIAL_APPLICATIONS, INITIAL_JOBS } from './data/initialJobs';
@@ -42,6 +43,7 @@ import { JobDetailView } from './components/JobDetailView';
 import { ResumesTab } from './components/ResumesTab';
 import { TrackerTab } from './components/TrackerTab';
 import { AddJobModal } from './components/AddJobModal';
+import { OnboardingPage } from './components/OnboardingPage';
 import { TutorialModal } from './components/TutorialModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
@@ -49,6 +51,7 @@ const STORAGE_KEYS = {
   theme: 'mdesk_theme_v1',
   accent: 'mdesk_accent_v1',
   lang: 'mdesk_lang_v1',
+  userPrefs: 'mdesk_user_prefs_v1',
   resumes: 'mdesk_base_resumes_v2',
   coverTemplate: 'mdesk_cover_template_v1',
   formFill: 'mdesk_form_fill_v1',
@@ -57,6 +60,17 @@ const STORAGE_KEYS = {
   hiddenIds: 'mdesk_hidden_jobs_v1',
   workspaces: 'mdesk_job_workspaces_v2',
   applications: 'mdesk_applications_v4',
+};
+
+const DEFAULT_USER_PREFERENCES: UserPreferences = {
+  completedOnboarding: false,
+  fullName: 'John Doe',
+  email: 'john.doe@example.com',
+  phone: '212-555-0142',
+  location: 'New York, NY',
+  linkedinUrl: '',
+  selectedTracks: [],
+  targetRoles: [],
 };
 
 function formatTimeNow(): string {
@@ -76,6 +90,10 @@ function mergeDefaultResumes(
       ? { ...DEFAULT_RESUMES.pharmacy, ...saved.pharmacy }
       : cloneResume(DEFAULT_RESUMES.pharmacy),
     pm: saved.pm ? { ...DEFAULT_RESUMES.pm, ...saved.pm } : cloneResume(DEFAULT_RESUMES.pm),
+    eng: saved.eng ? { ...DEFAULT_RESUMES.eng, ...saved.eng } : cloneResume(DEFAULT_RESUMES.eng),
+    design: saved.design
+      ? { ...DEFAULT_RESUMES.design, ...saved.design }
+      : cloneResume(DEFAULT_RESUMES.design),
   };
 }
 
@@ -178,6 +196,13 @@ export function App() {
   const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(
     null
   );
+  const [userPrefs, setUserPrefs] = useState<UserPreferences>(() => ({
+    ...DEFAULT_USER_PREFERENCES,
+    ...loadFromStorage<Partial<UserPreferences>>(STORAGE_KEYS.userPrefs, {}),
+  }));
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(
+    () => !loadFromStorage<Partial<UserPreferences>>(STORAGE_KEYS.userPrefs, {}).completedOnboarding
+  );
   const [dailyGrind, setDailyGrind] = useState<DailyGrindRecord>(() =>
     normalizeDailyGrindRecord(loadFromStorage<Partial<DailyGrindRecord> | null>(DAILY_GRIND_STORAGE_KEY, null))
   );
@@ -266,6 +291,10 @@ export function App() {
     }
     meta.content = themeColorHex;
   }, [accent, theme]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.userPrefs, userPrefs);
+  }, [userPrefs]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.resumes, resumes);
@@ -617,9 +646,95 @@ export function App() {
     }
   };
 
+  const handleCompleteOnboarding = (
+    prefs: UserPreferences,
+    uploadedResume?: { data: ResumeData; applyTo: JobTrack | 'all' }
+  ) => {
+    setUserPrefs(prefs);
+    setResumes((prev) => {
+      const applyContact = (r: ResumeData): ResumeData => ({
+        ...r,
+        fullName: prefs.fullName || r.fullName,
+        email: prefs.email || r.email,
+        phone: prefs.phone || r.phone,
+        location: prefs.location || r.location,
+        linkedinUrl: prefs.linkedinUrl || r.linkedinUrl,
+      });
+
+      if (!uploadedResume) {
+        return {
+          hr: applyContact(prev.hr),
+          pharmacy: applyContact(prev.pharmacy),
+          pm: applyContact(prev.pm),
+          eng: applyContact(prev.eng),
+          design: applyContact(prev.design),
+        };
+      }
+
+      const mapToTrack = (track: JobTrack, base: ResumeData): ResumeData => ({
+        ...uploadedResume.data,
+        id: track,
+        label: base.label,
+        shortLabel: base.shortLabel,
+        fullName: prefs.fullName || uploadedResume.data.fullName,
+        email: prefs.email || uploadedResume.data.email,
+        phone: prefs.phone || uploadedResume.data.phone,
+        location: prefs.location || uploadedResume.data.location,
+        linkedinUrl: prefs.linkedinUrl || uploadedResume.data.linkedinUrl,
+      });
+
+      return {
+        hr:
+          uploadedResume.applyTo === 'all' || uploadedResume.applyTo === 'hr'
+            ? mapToTrack('hr', prev.hr)
+            : applyContact(prev.hr),
+        pharmacy:
+          uploadedResume.applyTo === 'all' || uploadedResume.applyTo === 'pharmacy'
+            ? mapToTrack('pharmacy', prev.pharmacy)
+            : applyContact(prev.pharmacy),
+        pm:
+          uploadedResume.applyTo === 'all' || uploadedResume.applyTo === 'pm'
+            ? mapToTrack('pm', prev.pm)
+            : applyContact(prev.pm),
+        eng:
+          uploadedResume.applyTo === 'all' || uploadedResume.applyTo === 'eng'
+            ? mapToTrack('eng', prev.eng)
+            : applyContact(prev.eng),
+        design:
+          uploadedResume.applyTo === 'all' || uploadedResume.applyTo === 'design'
+            ? mapToTrack('design', prev.design)
+            : applyContact(prev.design),
+      };
+    });
+
+    setFormFillFields((prev) =>
+      prev.map((field) => {
+        if (field.id === 'ff-full-name' && prefs.fullName) return { ...field, value: prefs.fullName };
+        if (field.id === 'ff-email' && prefs.email) return { ...field, value: prefs.email };
+        if (field.id === 'ff-phone' && prefs.phone) return { ...field, value: prefs.phone };
+        if (field.id === 'ff-city-state' && prefs.location) return { ...field, value: prefs.location };
+        if (field.id === 'ff-linkedin' && prefs.linkedinUrl) return { ...field, value: prefs.linkedinUrl };
+        return field;
+      })
+    );
+
+    setShowOnboarding(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const lastSavedLabel = lastSavedTime
     ? `${t.resumes.savedLocally} · ${lastSavedTime}`
     : t.resumes.savedLocally;
+
+  if (showOnboarding) {
+    return (
+      <OnboardingPage
+        initialPreferences={userPrefs}
+        defaultResumes={resumes}
+        onComplete={handleCompleteOnboarding}
+      />
+    );
+  }
 
   return (
     <TooltipProvider delay={180}>
@@ -663,6 +778,20 @@ export function App() {
                   { value: 'uk', label: 'UA · Українська' },
                 ]}
               />
+
+              <IconTooltip label="Edit your name, target roles & resume setup" side="bottom">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowOnboarding(true)}
+                  className="h-8 gap-1.5 px-2.5 text-xs"
+                >
+                  <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span className="hidden md:inline max-w-[120px] truncate">
+                    {userPrefs.fullName || 'Setup'}
+                  </span>
+                </Button>
+              </IconTooltip>
 
               <PWAInstallButton t={t} />
 
@@ -770,6 +899,7 @@ export function App() {
               hiddenIds={hiddenIds}
               workspaces={workspaces}
               applications={applications}
+              userPrefs={userPrefs}
               syncingLiveJobs={syncingLiveJobs}
               completedToday={completedToday}
               dailyGoal={dailyGrind.goal}
@@ -780,6 +910,7 @@ export function App() {
               onOpenAddJob={() => setShowAddJobModal(true)}
               onSyncLiveJobs={() => void handleSyncLiveJobs(true)}
               onOpenTutorial={() => setShowTutorialModal(true)}
+              onOpenSetup={() => setShowOnboarding(true)}
               onStartDailyGrind={() => {
                 setSelectedJobId(null);
                 setStoryModeOpen(true);

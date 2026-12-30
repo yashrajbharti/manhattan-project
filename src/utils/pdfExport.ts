@@ -15,13 +15,13 @@ function slugify(value: string): string {
 }
 
 export function buildResumeFilename(resume: ResumeData, company?: string): string {
-  const name = slugify(resume.fullName || 'Anastasiia_Khalkovska');
+  const name = slugify(resume.fullName || 'John_Doe');
   const track = slugify(resume.shortLabel || resume.id);
   return company ? `${name}_${track}_${slugify(company)}.pdf` : `${name}_${track}_resume.pdf`;
 }
 
 export function buildCoverLetterFilename(resume: ResumeData, company: string, ext: 'pdf' | 'txt'): string {
-  const name = slugify(resume.fullName || 'Anastasiia_Khalkovska');
+  const name = slugify(resume.fullName || 'John_Doe');
   return `${name}_cover_letter_${slugify(company)}.${ext}`;
 }
 
@@ -370,7 +370,7 @@ export function downloadCoverLetterTemplatePdf(
     y += lines.length * 14.5 + 3;
   }
 
-  const name = slugify(resume.fullName || 'Anastasiia_Khalkovska');
+  const name = slugify(resume.fullName || 'John_Doe');
   doc.save(`${name}_cover_letter_template.pdf`);
 }
 

@@ -1,5 +1,6 @@
 import type { JobListing } from '../types';
 import type { AppLanguage } from './i18n';
+import { aiTranslateText } from './aiClient';
 import { decodeHtmlEntities } from './jobParser';
 
 export interface TranslatedJobContent {
@@ -125,23 +126,8 @@ async function translateSingleChunkDirect(
   const cached = chunkMemoryCache.get(key);
   if (cached) return cached;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${source}|${target}`;
-    const res = await fetch(url, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    if (!res.ok) return chunk;
-    const data = (await res.json()) as {
-      responseStatus?: number;
-      responseData?: { translatedText?: string };
-    };
-    const translated = data.responseData?.translatedText;
-    if (!translated || data.responseStatus === 429 || /MYMEMORY WARNING/i.test(translated)) {
-      return chunk;
-    }
+    const translated = await aiTranslateText(chunk, source, target);
     const clean = decodeHtmlEntities(translated).trim();
     if (clean) {
       if (chunkMemoryCache.size > 4000) {
@@ -153,8 +139,6 @@ async function translateSingleChunkDirect(
     return chunk;
   } catch {
     return chunk;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

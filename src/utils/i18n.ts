@@ -400,11 +400,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       hr: 'HR & Compliance',
       pharmacy: 'Pharmacy',
       pm: 'Manager',
+      eng: 'Engineering',
+      design: 'Design',
     },
     tracksShort: {
       hr: 'HR',
       pharmacy: 'Pharmacy',
       pm: 'Manager',
+      eng: 'Engineer',
+      design: 'Design',
     },
     managerSubtypes: {
       project: 'Project Manager',
@@ -435,7 +439,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     jobs: {
       heading: 'Manhattan openings',
       subtitle:
-        'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager) for Anastasiia Khalkovska. Open any role to tailor her resume, draft a cover letter, or reach out. Project manager roles are more tied to actual experience.',
+        'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager). Open any role to tailor your resume, draft a cover letter, or reach out.',
       visible: 'visible',
       hidden: 'hidden',
       all: 'All',
@@ -550,7 +554,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     resumes: {
       heading: 'Base resumes & cover letter',
       subtitle:
-        'Preview or edit Anastasiia’s three master resumes, cover letter template, and reusable form-fill profile. Every edit saves locally.',
+        'Preview, upload, or edit your master resumes, cover letter template, and reusable form-fill profile. Every edit saves locally.',
       savedLocally: 'Saved locally',
       coverTemplateTab: 'Cover letter template',
       formFillTab: 'Form fill profile',
@@ -766,11 +770,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       hr: 'HR і комплаєнс',
       pharmacy: 'Фармація',
       pm: 'Менеджер',
+      eng: 'Інженерія',
+      design: 'Дизайн',
     },
     tracksShort: {
       hr: 'HR',
       pharmacy: 'Фармація',
       pm: 'Менеджер',
+      eng: 'Інженер',
+      design: 'Дизайн',
     },
     managerSubtypes: {
       project: 'Проєктний менеджер',

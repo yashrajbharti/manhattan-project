@@ -249,16 +249,20 @@ export interface LiveJobBoardLink {
  */
 export function buildManhattanJobBoardLinks(track: JobTrack | 'all'): LiveJobBoardLink[] {
   const keywordByTrack: Record<JobTrack | 'all', string> = {
-    all: 'HR OR Pharmacy OR Project Product Program Manager',
+    all: 'HR OR Pharmacy OR Project Product Manager OR Software Engineer OR Product Designer',
     hr: 'HR Coordinator OR People Operations',
     pharmacy: 'Pharmacy Technician OR Specialty Pharmacy Operations',
     pm: 'Project Manager OR Product Manager OR Program Manager',
+    eng: 'Software Engineer OR Frontend OR Backend OR Full Stack Engineer',
+    design: 'Product Designer OR UX Designer OR UI Designer',
   };
   const builtinKeywordByTrack: Record<JobTrack | 'all', string> = {
     all: 'Project Manager',
     hr: 'HR Coordinator',
     pharmacy: 'Pharmacy',
     pm: 'Project Manager',
+    eng: 'Software Engineer',
+    design: 'Product Designer',
   };
 
   const kw = keywordByTrack[track];

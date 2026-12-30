@@ -17,6 +17,8 @@ const TRACK_COLORS: Record<JobTrack, string> = {
   hr: '#8B5CF6',
   pharmacy: '#0D9488',
   pm: '#EA580C',
+  eng: '#2563EB',
+  design: '#DB2777',
 };
 
 function escapeHtml(str: string): string {
@@ -41,7 +43,7 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
   onSelectRef.current = onSelectJob;
 
   const trackCounts = useMemo(() => {
-    const counts: Record<JobTrack, number> = { hr: 0, pharmacy: 0, pm: 0 };
+    const counts: Record<JobTrack, number> = { hr: 0, pharmacy: 0, pm: 0, eng: 0, design: 0 };
     for (const j of jobs) {
       counts[j.track] = (counts[j.track] ?? 0) + 1;
     }
@@ -160,6 +162,8 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
     { track: 'hr', label: t.tracks.hr, color: TRACK_COLORS.hr, count: trackCounts.hr },
     { track: 'pharmacy', label: t.tracks.pharmacy, color: TRACK_COLORS.pharmacy, count: trackCounts.pharmacy },
     { track: 'pm', label: t.tracks.pm, color: TRACK_COLORS.pm, count: trackCounts.pm },
+    { track: 'eng', label: t.tracks.eng, color: TRACK_COLORS.eng, count: trackCounts.eng },
+    { track: 'design', label: t.tracks.design, color: TRACK_COLORS.design, count: trackCounts.design },
   ];
 
   return (

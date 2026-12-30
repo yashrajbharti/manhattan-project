@@ -1,4 +1,4 @@
-export type JobTrack = 'hr' | 'pharmacy' | 'pm';
+export type JobTrack = 'hr' | 'pharmacy' | 'pm' | 'eng' | 'design';
 
 export type AppTab = 'jobs' | 'resumes' | 'tracker';
 
@@ -182,16 +182,32 @@ export interface ApplicationRow {
   notes: string;
 }
 
+export interface UserPreferences {
+  completedOnboarding: boolean;
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedinUrl: string;
+  selectedTracks: JobTrack[];
+  targetRoles: string[];
+  updatedAt?: string;
+}
+
 export const TRACK_LABELS: Record<JobTrack, string> = {
   hr: 'HR & Compliance',
   pharmacy: 'Pharmacy',
   pm: 'Manager',
+  eng: 'Engineering',
+  design: 'Design',
 };
 
 export const TRACK_SHORT_LABELS: Record<JobTrack, string> = {
   hr: 'HR',
   pharmacy: 'Pharmacy',
   pm: 'Manager',
+  eng: 'Engineer',
+  design: 'Design',
 };
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [

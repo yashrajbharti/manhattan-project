@@ -36,6 +36,7 @@ import {
   resolveFormFillFields,
 } from './formFill';
 import { ACCENT_PRESETS, getAccentThemeColor, resolveInitialAccent } from './accent';
+import { parseResumeTextToData } from './resumeParser';
 import { cleanAiPlainText, parseCoverTemplateParts } from './aiClient';
 import { applyResumeStyleToBase } from './tailor';
 import { splitIntoTranslationChunks, translateTexts } from './translateClient';
@@ -127,9 +128,9 @@ test('generateCommonQA creates tailored portal answers referencing company and s
 
 test('generateOutreachNote and generateQuickOutreachMessage create concise self-starter referral messages under 300 chars', () => {
   for (const job of INITIAL_JOBS) {
-    const sample = generateQuickOutreachMessage(job, 'Anastasiia Khalkovska');
+    const sample = generateQuickOutreachMessage(job, 'John Doe');
     assert.ok(sample.length <= 300, `Sample too long (${sample.length}) for ${job.company}`);
-    assert.ok(sample.includes('Anastasiia'));
+    assert.ok(sample.includes('John'));
     assert.ok(sample.includes(job.company));
     assert.ok(/self-starter/i.test(sample));
     assert.ok(/day-to-day/i.test(sample));
@@ -138,12 +139,12 @@ test('generateOutreachNote and generateQuickOutreachMessage create concise self-
     assert.ok(!sample.includes('—'), `Unexpected em dash in sample: ${sample}`);
   }
   const pmJob = INITIAL_JOBS.find((j) => j.id === 'job-pfizer-pm')!;
-  const pmSample = generateQuickOutreachMessage(pmJob, 'Anastasiia Khalkovska');
+  const pmSample = generateQuickOutreachMessage(pmJob, 'John Doe');
   assert.ok(pmSample.includes('PM with 2+ years'));
 
   const job = INITIAL_JOBS[0];
   for (const person of job.contacts) {
-    const note = generateOutreachNote(person, job, 'Anastasiia Khalkovska');
+    const note = generateOutreachNote(person, job, 'John Doe');
     assert.ok(note.length <= 300, `Note too long: ${note.length}`);
     assert.ok(note.includes(job.company));
     assert.ok(/referral/i.test(note));
@@ -191,11 +192,13 @@ test('filterJobs filters by track, source, search query, and hiddenIds', () => {
   assert.ok(byQuery.some((j) => j.company === 'Pfizer'));
 });
 
-test('INITIAL_APPLICATIONS seeds all 24 jobs as factual Saved entries and sortApplications pushes Rejected and Withdrawn to the bottom', () => {
-  assert.equal(INITIAL_JOBS.length, 24);
+test('INITIAL_APPLICATIONS seeds all 28 jobs as factual Saved entries and sortApplications pushes Rejected and Withdrawn to the bottom', () => {
+  assert.equal(INITIAL_JOBS.length, 28);
   assert.equal(INITIAL_JOBS.filter((j) => j.track === 'hr').length, 8);
   assert.equal(INITIAL_JOBS.filter((j) => j.track === 'pharmacy').length, 8);
   assert.equal(INITIAL_JOBS.filter((j) => j.track === 'pm').length, 8);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'eng').length, 2);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'design').length, 2);
 
   const counts = computeApplicationCounts(INITIAL_APPLICATIONS);
   assert.equal(counts.Saved, INITIAL_JOBS.length);
@@ -386,7 +389,8 @@ test('jobParser classifies tracks accurately, excludes engineers, extracts salar
   assert.equal(classifyJobTrack('Lead Product Manager (Clinical Workflows)'), 'pm');
   assert.equal(classifyJobTrack('HRIS Program Manager, Integrations'), 'hr');
   assert.equal(classifyJobTrack('Specialty Pharmacy Operations Coordinator'), 'pharmacy');
-  assert.equal(classifyJobTrack('Senior Software Engineer, Backend'), null);
+  assert.equal(classifyJobTrack('Senior Software Engineer, Backend'), 'eng');
+  assert.equal(classifyJobTrack('Senior Product Designer'), 'design');
   assert.equal(classifyJobTrack('Account Executive, Enterprise'), null);
 
   assert.equal(extractSalaryRange('Base salary range: $115,000 - $145,000 per year'), '$115,000–$145,000');
@@ -440,7 +444,7 @@ test('getJobTrackDisplayLabel resolves specific manager subtypes and subtitle re
   );
   assert.equal(
     TRANSLATIONS.en.jobs.subtitle,
-    'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager) for Anastasiia Khalkovska. Open any role to tailor her resume, draft a cover letter, or reach out. Project manager roles are more tied to actual experience.'
+    'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager). Open any role to tailor your resume, draft a cover letter, or reach out.'
   );
 });
 
@@ -601,6 +605,58 @@ test('getGrindEmptyReason classifies no_jobs, track_empty, and all_done accurate
     assert.ok(dict.grind.outreachEmptyTitle('Pfizer').includes('Pfizer'));
     assert.ok(dict.resumes.sections.emptyExperience.length > 0);
   }
+});
+
+test('parseResumeTextToData converts raw resume text into structured Manhattan ResumeData format', () => {
+  const sampleResume = `
+Jane Smith
+Senior Product Manager | Healthcare Platforms
+New York, NY | 212-555-0199 | jane.smith@example.com | linkedin.com/in/janesmith
+
+SUMMARY
+Product leader with 6+ years building clinical workflow and patient-facing healthcare apps.
+- Launched an EHR scheduling module used by 40+ clinics across NYC.
+- Reduced patient intake drop-off by 24% through mobile-first onboarding.
+
+SKILLS
+Product: Roadmapping, A/B Testing, SQL, Figma
+Compliance: HIPAA, SOC 2, Clinical Workflows
+
+EXPERIENCE
+Senior Product Manager | Oscar Health | 03/2023 - Present
+- Led a cross-functional squad of 8 engineers and designers on member care navigation.
+- Increased digital self-service completion by 31% year-over-year.
+
+Product Manager | Zocdoc | 01/2020 - 02/2023
+- Shipped real-time insurance verification for 15,000+ provider profiles.
+
+EDUCATION
+B.S. in Health Informatics, New York University, 2018
+
+LANGUAGES
+English (Native), Spanish (Conversational)
+  `;
+
+  const parsed = parseResumeTextToData(sampleResume, { track: 'pm' });
+  assert.equal(parsed.fullName, 'Jane Smith');
+  assert.equal(parsed.headline, 'Senior Product Manager | Healthcare Platforms');
+  assert.equal(parsed.location, 'New York, NY');
+  assert.equal(parsed.phone, '212-555-0199');
+  assert.equal(parsed.email, 'jane.smith@example.com');
+  assert.equal(parsed.linkedinUrl, 'https://linkedin.com/in/janesmith');
+  assert.ok(parsed.about.includes('6+ years'));
+  assert.equal(parsed.summary.length, 2);
+  assert.equal(parsed.skills.length, 2);
+  assert.equal(parsed.skills[0].label, 'Product');
+  assert.equal(parsed.experience.length, 2);
+  assert.equal(parsed.experience[0].role, 'Senior Product Manager');
+  assert.equal(parsed.experience[0].company, 'Oscar Health');
+  assert.equal(parsed.experience[0].dates, '03/2023 - Present');
+  assert.equal(parsed.experience[0].bullets.length, 2);
+  assert.equal(parsed.education.length, 1);
+  assert.equal(parsed.education[0].year, '2018');
+  assert.equal(parsed.languages.length, 2);
+  assert.equal(parsed.languages[0].language, 'English');
 });
 
 

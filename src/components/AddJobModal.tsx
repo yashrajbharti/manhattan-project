@@ -48,6 +48,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
       { value: 'hr' as JobTrack, label: t.tracks.hr },
       { value: 'pharmacy' as JobTrack, label: t.tracks.pharmacy },
       { value: 'pm' as JobTrack, label: t.tracks.pm },
+      { value: 'eng' as JobTrack, label: t.tracks.eng },
+      { value: 'design' as JobTrack, label: t.tracks.design },
     ],
     [t.tracks]
   );

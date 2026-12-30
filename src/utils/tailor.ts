@@ -262,6 +262,14 @@ export function generateCoverLetter(
       `As a Project Manager at Morion, I delivered a medication-dosage calculator app end to end for Abbott, Servier, and Sandoz—from scoping and QA testing through ongoing maintenance—and coordinated the publication of 50 OTC drug profiles on Compendium for doctors and pharmacists. Those projects taught me how to keep clinical accuracy, stakeholder timelines, and quality assurance aligned.`,
       `In New York, I expanded into U.S. healthcare operations and compliance at Astra True Care and Nurturing Angels, keeping caregiver workforces compliant with federal and state rules (I-9, W-4, E-Verify, background checks) and guiding staff through the CDPAP-to-PCA transition in HHAeXchange. Combined with my Master's in Pharmaceutical Sciences, I can translate smoothly between clinicians, regulators, and operations teams at ${job.company}.`,
     ],
+    eng: [
+      `With 5+ years of full-stack software engineering experience in TypeScript, React, Node.js, and PostgreSQL, I have architected high-reliability web applications and APIs serving 120,000+ monthly active users.`,
+      `I focus on clean architecture, automated testing, and measurable latency and conversion improvements, and I would welcome the opportunity to bring that engineering rigor to ${job.company}'s ${job.title} team.`,
+    ],
+    design: [
+      `With 5+ years of product design experience across consumer and B2B platforms, I specialize in turning complex multi-step workflows into intuitive, WCAG-accessible experiences backed by user research.`,
+      `From building scalable Figma design systems to running moderated usability studies, I partner closely with product and engineering to ship measurable improvements—and I am excited to contribute to ${job.company}.`,
+    ],
   };
 
   const [para1, para2] = bodyByTrack[job.track];
@@ -306,12 +314,16 @@ export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
     hr: `I have 2+ years of hands-on healthcare HR and compliance experience in New York (HRIS, I-9, W-4, E-Verify, background checks, onboarding, and HHAeXchange), plus a pharmacy background that helps me understand the clinical workforce behind the paperwork. ${job.company}'s ${job.title} role aligns closely with both.`,
     pharmacy: `This role brings together my Master's in Pharmaceutical Sciences, hands-on pharmacy technician work at ARGULE Pharmacy (prescription entry, labeling, inventory), and U.S. healthcare compliance discipline. I am especially drawn to ${job.company}'s standards and team in ${job.neighborhood}.`,
     pm: `I enjoy leading regulated healthcare and pharma initiatives where accuracy matters. At Morion I delivered a medication-dosage calculator app for Abbott, Servier, and Sandoz, and in NYC I managed compliance-critical HR workflows and transitions. I want to bring that mix of delivery and domain knowledge to ${job.company}.`,
+    eng: `I enjoy building reliable, user-centric systems in TypeScript, React, and scalable backend services. ${job.company}'s ${job.title} role in ${job.neighborhood} aligns closely with my full-stack product engineering background.`,
+    design: `I love simplifying complex workflows through research-backed interaction design and scalable Figma design systems. ${job.company}'s ${job.title} role in ${job.neighborhood} is a great match for my experience.`,
   };
 
   const challengeByTrack: Record<JobListing['track'], string> = {
     hr: `At Astra True Care, I helped guide caregivers through the CDPAP-to-PCA transition while keeping ongoing HRIS, background check, I-9, and E-Verify records compliant. By running structured orientation sessions and serving as a calm first point of contact in HHAeXchange, we kept caregivers informed and reduced documentation friction.`,
     pharmacy: `At ARGULE Pharmacy, maintaining accurate prescription entry, cautionary labeling, and timely removal of out-of-date stock required strict daily checks. Combining that workflow discipline with my later HHAeXchange compliance experience taught me to catch discrepancies early before they affect patient safety.`,
     pm: `At Morion, I coordinated stakeholders across medical, engineering, and marketing teams to deliver a medication-dosage calculator app for Abbott, Servier, and Sandoz from scoping and testing through ongoing maintenance, alongside publishing 50 OTC drugs on Compendium for doctors and pharmacists.`,
+    eng: `At Metro Health Tech, we reduced booking drop-off by 28% and cut API p95 latency by 42% by profiling database queries, introducing targeted caching, and shipping an accessible React intake flow with full end-to-end test coverage.`,
+    design: `At Flatiron Studio, I led a redesign of multi-step scheduling workflows by running 20+ usability sessions, consolidating 7 screens into 3, and shipping reusable WCAG AA Figma components that lifted completion by 31%.`,
   };
 
   return [
@@ -364,7 +376,7 @@ export function generateQuickOutreachMessage(
   candidateName: string,
   recipientFirstName?: string
 ): string {
-  const senderFirst = (candidateName || 'Anastasiia').trim().split(/\s+/)[0] || 'Anastasiia';
+  const senderFirst = (candidateName || 'John').trim().split(/\s+/)[0] || 'John';
   const greeting = recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi!';
   const pitch = getTrackRolePitch(job.track);
   const full = `${greeting} I'm ${senderFirst}, ${pitch} and a self-starter. I'd love to hear about your day-to-day at ${job.company} and see if you'd be open to a referral. Happy to share my resume and background!`;
