@@ -439,7 +439,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     jobs: {
       heading: 'Manhattan openings',
       subtitle:
-        'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager). Open any role to tailor your resume, draft a cover letter, or reach out.',
+        'Curated HR, Pharmacy, Management, Engineering, and Design roles across Manhattan. Open any role to tailor your resume, draft a cover letter, or reach out.',
       visible: 'visible',
       hidden: 'hidden',
       all: 'All',
@@ -517,7 +517,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       retailorToJob: 'Re-tailor',
       refineWithAi: 'Refine with AI',
       refiningWithAi: 'Refining...',
-      aiPromptPlaceholder: 'Optional AI instruction (e.g. emphasize HHAeXchange & audit accuracy)...',
+      aiPromptPlaceholder: 'Optional AI instruction (e.g. emphasize measurable impact & core tools)...',
       tailorFocus: 'Tailor style',
       syncBase: 'Sync base',
       preview: 'Preview',
@@ -566,7 +566,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       restoreDefaults: 'Restore defaults?',
       templateHeading: 'Default cover letter template',
       templateDesc: 'Used whenever you generate a tailored cover letter inside a job listing.',
-      templateAiPlaceholder: 'Company name, role info & experience (e.g. Pfizer · Product Manager · 2+ yrs pharma & compliance)...',
+      templateAiPlaceholder: 'Company name, role info & experience (e.g. Stripe · Product Manager · 4+ yrs NYC ops)...',
       resumeAiPlaceholder: 'Company name, target role & experience to highlight in this base resume...',
       templateAiGenerate: 'Generate base',
       templateAiGenerating: 'Generating...',
@@ -809,7 +809,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     jobs: {
       heading: 'Вакансії на Мангеттені',
       subtitle:
-        'Добірка вакансій у сферах HR, фармації та менеджменту (Project*, Product і Program Manager) для Анастасії Хальковської. Відкрийте позицію, щоб адаптувати резюме, лист або написати контактам. Ролі Project Manager найбільше відповідають реальному досвіду.',
+        'Добірка вакансій у сферах HR, фармації, менеджменту, інженерії та дизайну в Мангеттені. Відкрийте позицію, щоб адаптувати резюме, лист або написати контактам.',
       visible: 'активних',
       hidden: 'прихованих',
       all: 'Усі',
@@ -887,7 +887,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       retailorToJob: 'Переадаптувати',
       refineWithAi: 'Покращити з AI',
       refiningWithAi: 'Покращую...',
-      aiPromptPlaceholder: 'Побажання для AI (напр., підкреслити досвід HHAeXchange та аудиту)...',
+      aiPromptPlaceholder: 'Побажання для AI (напр., підкреслити вимірювані результати та ключові інструменти)...',
       tailorFocus: 'Стиль адаптації',
       syncBase: 'Скинути до бази',
       preview: 'Перегляд',
@@ -924,7 +924,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     resumes: {
       heading: 'Базові резюме та супровідний лист',
       subtitle:
-        'Переглядайте або редагуйте три основні резюме Анастасії, шаблон листа та профіль автозаповнення. Усі зміни зберігаються локально.',
+        'Переглядайте, завантажуйте або редагуйте ваші базові резюме, шаблон листа та профіль автозаповнення. Усі зміни зберігаються локально.',
       savedLocally: 'Збережено локально',
       coverTemplateTab: 'Шаблон листа',
       formFillTab: 'Поля анкети',
@@ -936,7 +936,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       restoreDefaults: 'Відновити оригінал?',
       templateHeading: 'Шаблон супровідного листа',
       templateDesc: 'Використовується під час створення супровідного листа для кожної вакансії.',
-      templateAiPlaceholder: 'Компанія, роль і досвід (напр., Pfizer · Product Manager · 2+ роки у фармі та комплаєнсі)...',
+      templateAiPlaceholder: 'Компанія, роль і досвід (напр., Stripe · Product Manager · 4+ роки досвіду)...',
       resumeAiPlaceholder: 'Компанія, цільова роль або досвід для підсилення цього базового резюме...',
       templateAiGenerate: 'Згенерувати базу',
       templateAiGenerating: 'Генерація...',

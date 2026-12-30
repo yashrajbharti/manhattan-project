@@ -36,7 +36,7 @@ import {
   resolveFormFillFields,
 } from './formFill';
 import { ACCENT_PRESETS, getAccentThemeColor, resolveInitialAccent } from './accent';
-import { parseResumeTextToData } from './resumeParser';
+import { parseResumeTextToData, reconstructPageLinesFromPdfItems } from './resumeParser';
 import { cleanAiPlainText, parseCoverTemplateParts } from './aiClient';
 import { applyResumeStyleToBase } from './tailor';
 import { splitIntoTranslationChunks, translateTexts } from './translateClient';
@@ -60,13 +60,11 @@ import {
 } from './jobParser';
 
 test('default resumes contain concrete numbers and zero bracketed placeholders', () => {
-  for (const track of ['hr', 'pharmacy', 'pm'] as const) {
+  for (const track of ['hr', 'pharmacy', 'pm', 'eng', 'design'] as const) {
     const placeholders = findPlaceholders(DEFAULT_RESUMES[track]);
     assert.deepEqual(placeholders, [], `Unexpected placeholders in ${track}: ${placeholders.join(', ')}`);
+    assert.ok(DEFAULT_RESUMES[track].summary.some((s) => /\d+/.test(s)));
   }
-  assert.ok(DEFAULT_RESUMES.hr.summary.some((s) => /\d+/.test(s)));
-  assert.ok(DEFAULT_RESUMES.pharmacy.summary.some((s) => /\d+/.test(s)));
-  assert.ok(DEFAULT_RESUMES.pm.summary.some((s) => /\d+/.test(s)));
 });
 
 test('findPlaceholders detects bracketed placeholders when present in custom edits', () => {
@@ -192,13 +190,13 @@ test('filterJobs filters by track, source, search query, and hiddenIds', () => {
   assert.ok(byQuery.some((j) => j.company === 'Pfizer'));
 });
 
-test('INITIAL_APPLICATIONS seeds all 28 jobs as factual Saved entries and sortApplications pushes Rejected and Withdrawn to the bottom', () => {
-  assert.equal(INITIAL_JOBS.length, 28);
+test('INITIAL_APPLICATIONS seeds all 40 jobs as factual Saved entries and sortApplications pushes Rejected and Withdrawn to the bottom', () => {
+  assert.equal(INITIAL_JOBS.length, 40);
   assert.equal(INITIAL_JOBS.filter((j) => j.track === 'hr').length, 8);
   assert.equal(INITIAL_JOBS.filter((j) => j.track === 'pharmacy').length, 8);
   assert.equal(INITIAL_JOBS.filter((j) => j.track === 'pm').length, 8);
-  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'eng').length, 2);
-  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'design').length, 2);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'eng').length, 8);
+  assert.equal(INITIAL_JOBS.filter((j) => j.track === 'design').length, 8);
 
   const counts = computeApplicationCounts(INITIAL_APPLICATIONS);
   assert.equal(counts.Saved, INITIAL_JOBS.length);
@@ -390,7 +388,12 @@ test('jobParser classifies tracks accurately, excludes engineers, extracts salar
   assert.equal(classifyJobTrack('HRIS Program Manager, Integrations'), 'hr');
   assert.equal(classifyJobTrack('Specialty Pharmacy Operations Coordinator'), 'pharmacy');
   assert.equal(classifyJobTrack('Senior Software Engineer, Backend'), 'eng');
+  assert.equal(classifyJobTrack('UX Engineer, Google Workspace'), 'eng');
+  assert.equal(classifyJobTrack('Design Engineer, Prototyping'), 'eng');
+  assert.equal(classifyJobTrack('Applied AI Engineer'), 'eng');
   assert.equal(classifyJobTrack('Senior Product Designer'), 'design');
+  assert.equal(classifyJobTrack('Staff UX Researcher'), 'design');
+  assert.equal(classifyJobTrack('Content Designer'), 'design');
   assert.equal(classifyJobTrack('Account Executive, Enterprise'), null);
 
   assert.equal(extractSalaryRange('Base salary range: $115,000 - $145,000 per year'), '$115,000–$145,000');
@@ -444,7 +447,7 @@ test('getJobTrackDisplayLabel resolves specific manager subtypes and subtitle re
   );
   assert.equal(
     TRANSLATIONS.en.jobs.subtitle,
-    'Curated HR, pharmacy, and management roles (Project*, Product & Program Manager). Open any role to tailor your resume, draft a cover letter, or reach out.'
+    'Curated HR, Pharmacy, Management, Engineering, and Design roles across Manhattan. Open any role to tailor your resume, draft a cover letter, or reach out.'
   );
 });
 
@@ -481,7 +484,7 @@ test('client-side liveJobsClient validates NYC locations, board configs, and sta
   assert.equal(isNycLocation('Brooklyn, NY'), true);
   assert.equal(isNycLocation('Rochester, NY'), false);
   assert.equal(isNycLocation('San Francisco, CA'), false);
-  assert.ok(LIVE_MANHATTAN_BOARDS.length >= 20);
+  assert.ok(LIVE_MANHATTAN_BOARDS.length >= 30);
   assert.ok(LIVE_MANHATTAN_BOARDS.every((b) => b.ats === 'greenhouse' || b.ats === 'ashby'));
 
   const contacts = buildStarterContacts('Oscar Health', 'hr', 'test-oscar');
@@ -657,6 +660,180 @@ English (Native), Spanish (Conversational)
   assert.equal(parsed.education[0].year, '2018');
   assert.equal(parsed.languages.length, 2);
   assert.equal(parsed.languages[0].language, 'English');
+});
+
+test('parseResumeTextToData generalizes across company-first headers, wrapped bullets, ALL CAPS names, multi-line education, projects, and overrides fallbackName', () => {
+  const realWorldResume = `
+ALEX RIVERA
+alex.rivera@gmail.com • (646) 555-0188 • Brooklyn, NY • github.com/alexrivera • linkedin.com/in/alexrivera
+
+W O R K   E X P E R I E N C E
+Stripe, New York, NY | Jan 2022 – Present
+Senior Software Engineer
+• Architected a distributed ledger pipeline processing 2.5M daily events across
+  multi-region clusters with 99.99% reliability.
+• Cut checkout API p95 latency by 38% through query optimization and Redis caching.
+
+Datadog — New York, NY   06/2019 - Dec 2021
+Software Engineer
+- Built real-time log ingestion dashboards used by 12,000+ enterprise engineers.
+
+PROJECTS
+OpenMetrics CLI | 2023 - Present
+- Open-source TypeScript observability tool with 1,800+ GitHub stars.
+
+TECHNICAL SKILLS
+Languages: TypeScript, Go, Python, SQL
+Infrastructure: Kubernetes, AWS, Terraform, PostgreSQL, Redis
+
+EDUCATION
+Columbia University, New York, NY
+B.S. in Computer Science, 2015 – 2019
+GPA: 3.9/4.0, Magna Cum Laude
+
+CERTIFICATIONS
+AWS Solutions Architect Associate (2024)
+
+Languages: English (Native), Spanish (Fluent)
+  `;
+
+  // Even when fallbackName is "John Doe", the extracted name "Alex Rivera" must win!
+  const parsed = parseResumeTextToData(realWorldResume, {
+    track: 'eng',
+    fallbackName: 'John Doe',
+    fallbackEmail: 'john.doe@example.com',
+  });
+
+  assert.equal(parsed.fullName, 'Alex Rivera');
+  assert.equal(parsed.email, 'alex.rivera@gmail.com');
+  assert.equal(parsed.phone, '(646) 555-0188');
+  assert.equal(parsed.location, 'Brooklyn, NY');
+  assert.equal(parsed.linkedinUrl, 'https://linkedin.com/in/alexrivera');
+  assert.ok(parsed.headline.includes('Senior Software Engineer'));
+  assert.ok(parsed.about.includes('Stripe'));
+
+  // Company-first 2-line headers + trailing location stripped + wrapped bullet joined + project kept
+  assert.equal(parsed.experience.length, 3);
+  assert.equal(parsed.experience[0].role, 'Senior Software Engineer');
+  assert.equal(parsed.experience[0].company, 'Stripe');
+  assert.equal(parsed.experience[0].dates, 'Jan 2022 – Present');
+  assert.equal(parsed.experience[0].bullets.length, 2);
+  assert.ok(parsed.experience[0].bullets[0].includes('multi-region clusters'));
+  assert.equal(parsed.experience[1].role, 'Software Engineer');
+  assert.equal(parsed.experience[1].company, 'Datadog');
+  assert.equal(parsed.experience[2].focus, 'Project');
+
+  // Multi-line education grouped into 1 degree + 1 certification
+  assert.equal(parsed.education.length, 2);
+  assert.ok(parsed.education[0].degree.includes('B.S. in Computer Science'));
+  assert.ok(parsed.education[0].degree.includes('GPA: 3.9/4.0'));
+  assert.ok(parsed.education[0].institution.includes('Columbia University'));
+  assert.equal(parsed.education[0].year, '2015 – 2019');
+  assert.equal(parsed.education[1].degree, 'AWS Solutions Architect Associate');
+  assert.equal(parsed.education[1].year, '2024');
+
+  // Inline Languages heading parsed
+  assert.equal(parsed.languages.length, 2);
+  assert.equal(parsed.languages[1].language, 'Spanish');
+
+  // Cover letter & Q&A dynamically use the uploaded candidate's real resume instead of hardcoded demo companies
+  const engJob = INITIAL_JOBS.find((j) => j.track === 'eng')!;
+  const letter = generateCoverLetter(parsed, engJob, DEFAULT_COVER_LETTER_TEMPLATE, {
+    tone: 'executive',
+  });
+  assert.ok(letter.includes('Stripe'));
+  assert.ok(letter.includes('Alex Rivera'));
+  assert.ok(!letter.includes('Pharmaceutical Sciences'));
+  assert.ok(!letter.includes('Astra True Care'));
+
+  const qa = generateCommonQA(parsed, engJob);
+  assert.ok(qa.some((item) => item.answer.includes('Stripe')));
+});
+
+test('reconstructPageLinesFromPdfItems separates two-column PDF resumes cleanly without interleaving', () => {
+  const twoColItems = [
+    // Full-width top header
+    { str: 'TAYLOR CHEN — Senior Product Designer', x: 140, y: 740, width: 320, height: 16 },
+    // Left sidebar column (x: 40..180)
+    { str: 'SKILLS', x: 40, y: 620, width: 50, height: 11 },
+    { str: 'Figma, Design Systems', x: 40, y: 600, width: 120, height: 10 },
+    { str: 'WCAG Accessibility', x: 40, y: 580, width: 110, height: 10 },
+    { str: 'EDUCATION', x: 40, y: 540, width: 70, height: 11 },
+    { str: 'SVA New York, 2019', x: 40, y: 520, width: 110, height: 10 },
+    // Right main column (x: 240..540)
+    { str: 'EXPERIENCE', x: 240, y: 620, width: 80, height: 11 },
+    { str: 'Lead Designer | Notion | 2022 - Present', x: 240, y: 600, width: 220, height: 10 },
+    { str: '- Shipped unified workspace navigation.', x: 240, y: 580, width: 230, height: 10 },
+    { str: 'Product Designer | Figma | 2019 - 2022', x: 240, y: 540, width: 210, height: 10 },
+    { str: '- Designed multiplayer commenting flows.', x: 240, y: 520, width: 230, height: 10 },
+  ];
+
+  const lines = reconstructPageLinesFromPdfItems(twoColItems, 612, 792);
+  assert.equal(lines[0], 'TAYLOR CHEN — Senior Product Designer');
+  const skillsIdx = lines.indexOf('SKILLS');
+  const expIdx = lines.indexOf('EXPERIENCE');
+  assert.ok(skillsIdx > 0 && expIdx > skillsIdx);
+  // Left column entries stay grouped before right column EXPERIENCE begins
+  assert.ok(lines.indexOf('SVA New York, 2019') < expIdx);
+  assert.ok(lines.indexOf('- Shipped unified workspace navigation.') > expIdx);
+});
+
+test('parseResumeTextToData handles FlowCV formatting: (+91) phones, no-space bullets, Role/Team/Company commas, mid-sentence capital wraps, CGPA, wrapped skills, and Extracurriculars', () => {
+  const flowCvSample = `
+Samira Patel
+samira.patel@gmail.com (+91) 9876543210
+
+About Me
+UX Engineer focused on inclusive and accessible web design.
+
+Experience
+UX Engineer, Workspace, Google 01/2026 – Present
+Work across frontend architecture and design systems for Google Workspace. Architect experiences across Google
+Meet, including Material 3 Expressive initiatives across Chrome and the web ecosystem.
+
+UX Lead, Open Source, Example Org 05/2022 – Present
+•Authored Chrome AI Auto-Captions and wrote explainers.
+•Designed Scratching
+Head and Winking Shush emojis with 100% alignment to standards.
+
+Education
+Master and Bachelor of Technology, IIT (BHU) Varanasi 2023
+CGPA 9.0
+
+Skills
+HTML, CSS, TypeScript, React, WCAG, User
+Experience, Figma, Node
+
+Extracurricular
+•VIP invitee to Google I/O 2025 for authoring web explainers.
+•Awarded Spotlight Contributor by Mozilla for documenting 300+ web APIs.
+  `;
+
+  const parsed = parseResumeTextToData(flowCvSample, {
+    track: 'eng',
+    fallbackName: 'John Doe',
+    fallbackPhone: '212-555-0142',
+  });
+
+  assert.equal(parsed.fullName, 'Samira Patel');
+  assert.equal(parsed.phone, '(+91) 9876543210');
+  assert.ok(!parsed.headline.includes('9876543210'));
+  assert.ok(parsed.headline.includes('UX Engineer'));
+  assert.equal(parsed.experience.length, 2);
+  assert.equal(parsed.experience[0].role, 'UX Engineer');
+  assert.equal(parsed.experience[0].focus, 'Workspace');
+  assert.equal(parsed.experience[0].company, 'Google');
+  assert.equal(parsed.experience[0].bullets.length, 1);
+  assert.ok(parsed.experience[0].bullets[0].includes('Google Meet'));
+  assert.equal(parsed.experience[1].bullets.length, 2);
+  assert.ok(!parsed.experience[1].bullets[0].startsWith('•'));
+  assert.ok(parsed.experience[1].bullets[1].includes('Scratching Head'));
+  assert.equal(parsed.education.length, 1);
+  assert.ok(parsed.education[0].degree.includes('CGPA 9.0'));
+  assert.ok(parsed.skills[0].items.includes('User Experience'));
+  assert.ok(!parsed.skills[0].items.includes('User, Experience'));
+  assert.equal(parsed.summary.length, 2);
+  assert.ok(parsed.summary[0].includes('Google I/O 2025'));
 });
 
 

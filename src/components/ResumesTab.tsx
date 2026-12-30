@@ -1,6 +1,26 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { AlertCircle, Columns2, Download, Eye, FileUp, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardPaste,
+  Columns2,
+  Download,
+  Eye,
+  FileUp,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type {
@@ -9,6 +29,7 @@ import type {
   JobTrack,
   ResumeData,
   ResumeTailorStyle,
+  UserPreferences,
 } from '../types';
 import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from '../data/defaultResumes';
 import { DEFAULT_FORM_FILL_FIELDS } from '../utils/formFill';
@@ -36,6 +57,7 @@ import { WorkerProgressBar } from './WorkerProgressBar';
 
 interface ResumesTabProps {
   resumes: Record<JobTrack, ResumeData>;
+  userPrefs?: UserPreferences;
   coverLetterTemplate: CoverLetterTemplate;
   formFillFields: FormFillField[];
   lastSavedLabel: string;
@@ -50,6 +72,7 @@ type ResumeViewMode = 'preview' | 'split' | 'edit';
 
 export const ResumesTab: React.FC<ResumesTabProps> = ({
   resumes,
+  userPrefs,
   coverLetterTemplate,
   formFillFields,
   lastSavedLabel,
@@ -58,7 +81,27 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   onUpdateCoverTemplate,
   onUpdateFormFillFields,
 }) => {
-  const [active, setActive] = useState<StudioSection>('hr');
+  const allResumeTracks: JobTrack[] = ['hr', 'pharmacy', 'pm', 'eng', 'design'];
+  const visibleTracks = useMemo<JobTrack[]>(
+    () =>
+      userPrefs && userPrefs.selectedTracks.length > 0
+        ? allResumeTracks.filter((tr) => userPrefs.selectedTracks.includes(tr))
+        : allResumeTracks,
+    [userPrefs]
+  );
+
+  const defaultTrack: JobTrack = visibleTracks[0] ?? 'hr';
+  const [active, setActive] = useState<StudioSection>(defaultTrack);
+
+  useEffect(() => {
+    if (
+      active !== 'cover-template' &&
+      active !== 'form-fill' &&
+      !visibleTracks.includes(active)
+    ) {
+      setActive(visibleTracks[0] ?? 'hr');
+    }
+  }, [active, visibleTracks]);
   const [viewMode, setViewMode] = useState<ResumeViewMode>('preview');
   const [confirmReset, setConfirmReset] = useState(false);
   const [tplPrompt, setTplPrompt] = useState('');
@@ -70,14 +113,44 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeReveal, setResumeReveal] = useState(false);
   const [resumeError, setResumeError] = useState('');
+  const [parseNotice, setParseNotice] = useState('');
   const [uploadingResume, setUploadingResume] = useState(false);
+  const [showPasteModal, setShowPasteModal] = useState(false);
+  const [pasteResumeText, setPasteResumeText] = useState('');
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const aiWorker = useBrowserAiWorker();
+
+  const summarizeParsed = (parsed: ResumeData) =>
+    `Imported ${parsed.fullName} — ${parsed.experience.length} ${
+      parsed.experience.length === 1 ? 'role' : 'roles'
+    }, ${parsed.skills.length} skill ${parsed.skills.length === 1 ? 'group' : 'groups'}, ${
+      parsed.education.length
+    } education ${parsed.education.length === 1 ? 'entry' : 'entries'}. Review or edit anytime.`;
+
+  const applyParsedResume = async (parsed: ResumeData, rawText?: string) => {
+    if (!isResumeTrack) return;
+    onUpdateResume(active, parsed);
+    setParseNotice(summarizeParsed(parsed));
+    setResumeReveal(true);
+    window.setTimeout(() => setResumeReveal(false), 1200);
+
+    if (rawText) {
+      try {
+        const enhanced = await aiEnhanceParsedResume(parsed, rawText);
+        if (enhanced !== parsed) {
+          onUpdateResume(active, enhanced);
+        }
+      } catch {
+        // Keep deterministic parse if browser AI is unavailable
+      }
+    }
+  };
 
   const handleUploadResumeFile = async (file: File | undefined) => {
     if (!file || !isResumeTrack) return;
     setUploadingResume(true);
     setResumeError('');
+    setParseNotice('');
     try {
       const opts = {
         track: active,
@@ -89,21 +162,11 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       };
       if (file.name.toLowerCase().endsWith('.json')) {
         const parsed = await parseResumeFileToData(file, opts);
-        onUpdateResume(active, parsed);
+        await applyParsedResume(parsed);
       } else {
         const rawText = await extractTextFromResumeFile(file);
         const parsed = parseResumeTextToData(rawText, { ...opts, fileName: file.name });
-        onUpdateResume(active, parsed);
-        setResumeReveal(true);
-        window.setTimeout(() => setResumeReveal(false), 1200);
-
-        // Feed extracted text to Transformers.js AI to polish headline, about & summary
-        try {
-          const enhanced = await aiEnhanceParsedResume(parsed, rawText);
-          onUpdateResume(active, enhanced);
-        } catch {
-          // Keep deterministic parse if browser AI is unavailable
-        }
+        await applyParsedResume(parsed, rawText);
       }
     } catch (err) {
       setResumeError(err instanceof Error ? err.message : 'Could not parse uploaded resume.');
@@ -112,13 +175,33 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
     }
   };
 
+  const handleImportPastedText = async () => {
+    if (!pasteResumeText.trim() || !isResumeTrack) return;
+    setResumeError('');
+    setParseNotice('');
+    const opts = {
+      track: active,
+      fallbackName: resumes[active].fullName,
+      fallbackEmail: resumes[active].email,
+      fallbackPhone: resumes[active].phone,
+      fallbackLocation: resumes[active].location,
+      fallbackLinkedin: resumes[active].linkedinUrl,
+    };
+    const rawText = pasteResumeText.trim();
+    const parsed = parseResumeTextToData(rawText, opts);
+    setShowPasteModal(false);
+    setPasteResumeText('');
+    await applyParsedResume(parsed, rawText);
+  };
+
   const isResumeTrack =
     active === 'hr' ||
     active === 'pharmacy' ||
     active === 'pm' ||
     active === 'eng' ||
     active === 'design';
-  const activeResume = isResumeTrack ? resumes[active] : resumes.hr;
+  const primaryResume = resumes[defaultTrack] ?? resumes.hr;
+  const activeResume = isResumeTrack ? resumes[active] : primaryResume;
   const placeholders = useMemo(() => findPlaceholders(activeResume), [activeResume]);
 
   const handleApplyBaseStyle = (style: ResumeTailorStyle) => {
@@ -204,17 +287,14 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           role="tablist"
           aria-label="Select base document"
         >
-          {(
-            [
-              { id: 'hr', label: t.tracks.hr },
-              { id: 'pharmacy', label: t.tracks.pharmacy },
-              { id: 'pm', label: t.tracks.pm },
-              { id: 'eng', label: t.tracks.eng },
-              { id: 'design', label: t.tracks.design },
-              { id: 'cover-template', label: t.resumes.coverTemplateTab },
-              { id: 'form-fill', label: t.resumes.formFillTab },
-            ] as Array<{ id: StudioSection; label: string }>
-          ).map((item) => {
+          {[
+            ...visibleTracks.map((tr) => ({
+              id: tr as StudioSection,
+              label: t.tracks[tr],
+            })),
+            { id: 'cover-template' as StudioSection, label: t.resumes.coverTemplateTab },
+            { id: 'form-fill' as StudioSection, label: t.resumes.formFillTab },
+          ].map((item) => {
             const isActive = active === item.id;
             return (
               <button
@@ -329,7 +409,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   e.target.value = '';
                 }}
               />
-              <IconTooltip label="Upload .pdf, .docx, .txt, or .md to convert into this format">
+              <IconTooltip label="Upload .pdf, .docx, .txt, .md, .rtf, or .json resume">
                 <Button
                   type="button"
                   variant="outline"
@@ -344,6 +424,18 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                     <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   Upload resume
+                </Button>
+              </IconTooltip>
+              <IconTooltip label="Paste raw text from any resume, LinkedIn profile, or Google Doc">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowPasteModal(true)}
+                  className="text-xs"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                  Paste text
                 </Button>
               </IconTooltip>
               {activeResume.originalPdfPath && (
@@ -381,8 +473,8 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   size="sm"
                   onClick={() =>
                     downloadTextFile(
-                      buildCoverLetterTemplateText(coverLetterTemplate, resumes.hr),
-                      `${(resumes.hr.fullName || 'john_doe').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_cover_letter_template.txt`
+                      buildCoverLetterTemplateText(coverLetterTemplate, primaryResume),
+                      `${(primaryResume.fullName || 'john_doe').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_cover_letter_template.txt`
                     )
                   }
                   className="text-xs"
@@ -395,7 +487,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                 <Button
                   size="sm"
                   onClick={() =>
-                    downloadCoverLetterTemplatePdf(coverLetterTemplate, resumes.hr)
+                    downloadCoverLetterTemplatePdf(coverLetterTemplate, primaryResume)
                   }
                   className="text-xs"
                 >
@@ -536,7 +628,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
               <Textarea
                 id="tpl-extra"
                 rows={2}
-                placeholder="e.g. Fluency in Ukrainian and Russian is available if your patient or staff population benefits from bilingual support."
+                placeholder="e.g. Available for immediate start or hybrid schedule; happy to share portfolio/references on request."
                 value={coverLetterTemplate.customNote}
                 onChange={(e) =>
                   onUpdateCoverTemplate({ ...coverLetterTemplate, customNote: e.target.value })
@@ -650,6 +742,15 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
               workerProgress={aiWorker.workerProgress}
               workerStatusText={aiWorker.workerStatusText}
             />
+            {parseNotice && (
+              <p
+                role="status"
+                className="mt-2 flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{parseNotice}</span>
+              </p>
+            )}
             {resumeError && (
               <p
                 role="alert"
@@ -729,6 +830,38 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           </div>
         </>
       )}
+
+      <Dialog open={showPasteModal} onOpenChange={(next) => !next && setShowPasteModal(false)}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Paste resume text</DialogTitle>
+            <DialogDescription>
+              Paste plain text from a PDF, Google Doc, Word doc, or LinkedIn profile to convert it
+              into structured sections for your {activeResume.label} resume.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            rows={12}
+            value={pasteResumeText}
+            onChange={(e) => setPasteResumeText(e.target.value)}
+            placeholder="Paste your full resume text here (name, contact info, summary, skills, experience, education)..."
+            className="font-mono text-xs"
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowPasteModal(false)}>
+              {t.actions.cancel}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!pasteResumeText.trim()}
+              onClick={() => void handleImportPastedText()}
+            >
+              Parse &amp; import
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };

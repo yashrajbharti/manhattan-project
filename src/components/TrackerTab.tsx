@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   ClipboardList,
@@ -28,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { ApplicationRow, ApplicationStatus, JobTrack } from '../types';
+import type { ApplicationRow, ApplicationStatus, JobTrack, UserPreferences } from '../types';
 import { APPLICATION_STATUSES, TRACK_LABELS } from '../types';
 import {
   applicationsToCsv,
@@ -46,6 +46,7 @@ import { IconTooltip } from './IconTooltip';
 
 interface TrackerTabProps {
   applications: ApplicationRow[];
+  userPrefs?: UserPreferences;
   t: Dictionary;
   onUpdateRow: (id: string, patch: Partial<ApplicationRow>) => void;
   onAddRow: (row: Omit<ApplicationRow, 'id'>) => void;
@@ -94,6 +95,7 @@ const TRACK_DOT_CLS: Record<JobTrack, string> = {
 
 export const TrackerTab: React.FC<TrackerTabProps> = ({
   applications,
+  userPrefs,
   t,
   onUpdateRow,
   onAddRow,
@@ -103,6 +105,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   showAddModal,
   onSetShowAddModal,
 }) => {
+  const defaultTrack: JobTrack = userPrefs?.selectedTracks?.[0] ?? 'hr';
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [trackFilter, setTrackFilter] = useState<JobTrack | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -110,10 +113,10 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   // Add-row modal state
   const [company, setCompany] = useState('');
   const [role, setRole] = useState('');
-  const [track, setTrack] = useState<JobTrack>('hr');
+  const [track, setTrack] = useState<JobTrack>(defaultTrack);
   const [status, setStatus] = useState<ApplicationStatus>('Saved');
   const [dateApplied, setDateApplied] = useState(getTodayIso());
-  const [resumeUsed, setResumeUsed] = useState('HR & Compliance');
+  const [resumeUsed, setResumeUsed] = useState(TRACK_LABELS[defaultTrack]);
   const [source, setSource] = useState('LinkedIn');
   const [salary, setSalary] = useState('');
   const [neighborhood, setNeighborhood] = useState('Midtown East');
@@ -122,11 +125,33 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
 
-  const counts = useMemo(() => computeApplicationCounts(applications), [applications]);
+  const preferredTrackSet = useMemo(
+    () =>
+      userPrefs && userPrefs.selectedTracks.length > 0
+        ? new Set(userPrefs.selectedTracks)
+        : null,
+    [userPrefs]
+  );
+
+  const prefScopedApps = useMemo(
+    () =>
+      preferredTrackSet
+        ? applications.filter((row) => preferredTrackSet.has(row.track))
+        : applications,
+    [applications, preferredTrackSet]
+  );
+
+  useEffect(() => {
+    if (trackFilter !== 'all' && preferredTrackSet && !preferredTrackSet.has(trackFilter)) {
+      setTrackFilter('all');
+    }
+  }, [trackFilter, preferredTrackSet]);
+
+  const counts = useMemo(() => computeApplicationCounts(prefScopedApps), [prefScopedApps]);
 
   const filteredRows = useMemo(
-    () => filterApplications(applications, { status: statusFilter, track: trackFilter, query }),
-    [applications, statusFilter, trackFilter, query]
+    () => filterApplications(prefScopedApps, { status: statusFilter, track: trackFilter, query }),
+    [prefScopedApps, statusFilter, trackFilter, query]
   );
 
   const statusOptions = useMemo(
@@ -161,18 +186,20 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     [t.tracksShort]
   );
 
-  const trackFilterOptions = useMemo(
-    () => [{ value: 'all' as const, label: t.tracker.allTracks }, ...trackFullOptions],
-    [t.tracker.allTracks, trackFullOptions]
-  );
+  const trackFilterOptions = useMemo(() => {
+    const allowed = preferredTrackSet
+      ? trackFullOptions.filter((opt) => preferredTrackSet.has(opt.value))
+      : trackFullOptions;
+    return [{ value: 'all' as const, label: t.tracker.allTracks }, ...allowed];
+  }, [t.tracker.allTracks, trackFullOptions, preferredTrackSet]);
 
   const resetForm = () => {
     setCompany('');
     setRole('');
-    setTrack('hr');
+    setTrack(defaultTrack);
     setStatus('Saved');
     setDateApplied(getTodayIso());
-    setResumeUsed('HR & Compliance');
+    setResumeUsed(TRACK_LABELS[defaultTrack]);
     setSource('LinkedIn');
     setSalary('');
     setNeighborhood('Midtown East');
@@ -250,7 +277,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           variant="outline"
           size="sm"
           onClick={handleExportCsv}
-          disabled={applications.length === 0}
+          disabled={prefScopedApps.length === 0}
           className="text-xs"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -308,7 +335,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             value={statusFilter}
             onValueChange={setStatusFilter}
             ariaLabel="Filter tracker by status"
-            size="sm"
+            size="default"
             triggerClassName="h-8 px-2.5"
             options={statusFilterOptions}
           />
@@ -317,7 +344,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             value={trackFilter}
             onValueChange={setTrackFilter}
             ariaLabel="Filter tracker by track"
-            size="sm"
+            size="default"
             triggerClassName="h-8 px-2.5"
             options={trackFilterOptions}
           />
@@ -326,7 +353,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         <p className="text-xs text-muted-foreground tabular-nums">
           {t.tracker.showingOf}{' '}
           <span className="font-mono font-medium text-foreground">{filteredRows.length}</span> /{' '}
-          <span className="font-mono">{applications.length}</span>
+          <span className="font-mono">{prefScopedApps.length}</span>
         </p>
       </div>
 
@@ -335,21 +362,21 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         <EmptyState
           testId="tracker-empty-state"
           icon={
-            applications.length === 0 ? (
+            prefScopedApps.length === 0 ? (
               <ClipboardList className="h-5 w-5" />
             ) : (
               <SearchX className="h-5 w-5" />
             )
           }
           title={
-            applications.length === 0 ? t.tracker.emptyNoneTitle : t.tracker.emptyFilteredTitle
+            prefScopedApps.length === 0 ? t.tracker.emptyNoneTitle : t.tracker.emptyFilteredTitle
           }
           description={
-            applications.length === 0 ? t.tracker.emptyNoneDesc : t.tracker.emptyFilteredDesc
+            prefScopedApps.length === 0 ? t.tracker.emptyNoneDesc : t.tracker.emptyFilteredDesc
           }
           actions={
             <>
-              {applications.length > 0 && (
+              {prefScopedApps.length > 0 && (
                 <Button
                   type="button"
                   variant="outline"

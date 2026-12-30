@@ -160,12 +160,17 @@ export function tailorResumeForJob(
 
   // Refine headline to align cleanly with target role while preserving truthfulness
   const roleShort = job.title.split(',')[0].trim();
-  const trackSuffix =
-    job.track === 'hr'
-      ? 'Healthcare HR & Compliance'
-      : job.track === 'pharmacy'
-        ? 'Pharmaceutical Sciences & Pharmacy Operations'
-        : 'Healthcare Operations & Pharma Delivery';
+  const trackSuffixByTrack: Record<JobListing['track'], string> = {
+    hr: 'HR Operations & Compliance',
+    pharmacy: 'Pharmacy Operations & Clinical Accuracy',
+    pm: 'Program, Product & Operations Delivery',
+    eng: 'Software Engineering & Scalable Systems',
+    design: 'Product Design & User Experience',
+  };
+  const baseFocus = base.headline.includes('|')
+    ? base.headline.split('|').slice(1).join('|').trim()
+    : '';
+  const trackSuffix = baseFocus || trackSuffixByTrack[job.track];
 
   const roleLower = roleShort.toLowerCase();
   const distinctKeywords = job.keywords
@@ -213,13 +218,39 @@ export function tailorResumeForJob(
     .slice(0, 3);
 
   const trimmedAbout = base.about.trim().replace(/\.$/, '');
-  if (matchedHighlights.length >= 2) {
-    tailored.about = `${trimmedAbout}. Focused on bringing hands-on strengths in ${matchedHighlights.join(', ')} to ${job.company}.`;
-  } else {
-    tailored.about = `${trimmedAbout}.`;
+  if (trimmedAbout) {
+    if (matchedHighlights.length >= 2) {
+      tailored.about = `${trimmedAbout}. Focused on bringing hands-on strengths in ${matchedHighlights.join(', ')} to ${job.company}.`;
+    } else {
+      tailored.about = `${trimmedAbout}.`;
+    }
+  } else if (matchedHighlights.length >= 2) {
+    tailored.about = `Focused on bringing hands-on strengths in ${matchedHighlights.join(', ')} to the ${job.title} role at ${job.company}.`;
   }
 
   return tailored;
+}
+
+function rankExperiencesForJob(base: ResumeData, job: JobListing) {
+  const keywords = extractJobKeywords(job);
+  return base.experience
+    .map((exp, index) => {
+      const sortedBullets = stableSortByStyle(exp.bullets, keywords, 'balanced', job.keywords);
+      const relevance =
+        scoreTextRelevance(`${exp.role} ${exp.focus} ${exp.company}`, keywords) * 2 +
+        sortedBullets.slice(0, 2).reduce((sum, b) => sum + scoreTextRelevance(b, keywords), 0);
+      return { exp: { ...exp, bullets: sortedBullets }, index, relevance };
+    })
+    .sort((a, b) => (b.relevance !== a.relevance ? b.relevance - a.relevance : a.index - b.index))
+    .map((item) => item.exp);
+}
+
+function lowerFirstClause(text: string): string {
+  const clean = text.trim().replace(/\.$/, '');
+  if (!clean) return '';
+  // Preserve acronyms (e.g. "HRIS", "SQL", "API") at start
+  if (/^[A-Z]{2,}\b/.test(clean)) return clean;
+  return clean.charAt(0).toLowerCase() + clean.slice(1);
 }
 
 export function generateCoverLetter(
@@ -242,40 +273,68 @@ export function generateCoverLetter(
     .replace(/\{\{role\}\}/g, job.title)
     .replace(/\{\{company\}\}/g, job.company);
 
+  const rankedExp = rankExperiencesForJob(base, job);
+  const topExp = rankedExp[0];
+  const secondExp = rankedExp[1];
+  const primarySkills = base.skills
+    .slice(0, 2)
+    .map((s) => s.items)
+    .filter(Boolean)
+    .join('; ');
+  const topEdu = base.education[0];
+  const locationLabel = base.location?.trim() || 'the New York area';
+
   let opening = openingBase;
   if (options.tone === 'warm') {
     opening = `I was excited to see the ${job.title} opening at ${job.company} in ${job.neighborhood}. ${openingBase}`;
   } else if (options.tone === 'executive') {
-    opening = `${openingBase} With a Master's in Pharmaceutical Sciences and hands-on U.S. healthcare compliance and project delivery experience, I am ready to contribute immediately to ${job.company}.`;
+    const headlineSummary = base.headline?.trim()
+      ? `Bringing a track record in ${base.headline.split('|').pop()?.trim() || base.headline.trim()}`
+      : 'Bringing a track record of measurable execution';
+    opening = `${openingBase} ${headlineSummary}, I am ready to contribute immediately to ${job.company}.`;
   }
 
-  const bodyByTrack: Record<JobListing['track'], string[]> = {
-    hr: [
-      `At Astra True Care and Nurturing Angels, I managed day-to-day HR compliance and onboarding for home-care caregivers—including HRIS records, I-9, W-4, E-Verify, background checks, registry submissions, and certification tracking inside HHAeXchange. I also guided caregivers through the CDPAP-to-PCA transition and served as a calm, dependable first point of contact for orientation, benefits, and compliance questions.`,
-      `Because my academic and early career background is in pharmacy and pharmaceutical projects (including a Master's in Pharmaceutical Sciences and hands-on work at ARGULE Pharmacy), I understand the clinical workflows and regulations behind every compliance file. That combination helps me partner effectively with both HR teams and frontline staff at ${job.company}.`,
-    ],
-    pharmacy: [
-      `At ARGULE Pharmacy, I supported pharmacists directly with prescription processing, accurate data entry, primary and cautionary labeling, medication ordering, inventory checks, and removing out-of-date stock. Earlier, at Morion, I placed 50 over-the-counter drugs on the Compendium specialist publication and delivered a medication-dosage calculator app used by clinicians for Abbott, Servier, and Sandoz.`,
-      `Paired with my Master's in Pharmaceutical Sciences (and current pharmacy diploma studies) plus two years of U.S. healthcare compliance work in HHAeXchange, I bring both scientific grounding and disciplined regulatory accuracy to ${job.company}'s pharmacy operations.`,
-    ],
-    pm: [
-      `As a Project Manager at Morion, I delivered a medication-dosage calculator app end to end for Abbott, Servier, and Sandoz—from scoping and QA testing through ongoing maintenance—and coordinated the publication of 50 OTC drug profiles on Compendium for doctors and pharmacists. Those projects taught me how to keep clinical accuracy, stakeholder timelines, and quality assurance aligned.`,
-      `In New York, I expanded into U.S. healthcare operations and compliance at Astra True Care and Nurturing Angels, keeping caregiver workforces compliant with federal and state rules (I-9, W-4, E-Verify, background checks) and guiding staff through the CDPAP-to-PCA transition in HHAeXchange. Combined with my Master's in Pharmaceutical Sciences, I can translate smoothly between clinicians, regulators, and operations teams at ${job.company}.`,
-    ],
-    eng: [
-      `With 5+ years of full-stack software engineering experience in TypeScript, React, Node.js, and PostgreSQL, I have architected high-reliability web applications and APIs serving 120,000+ monthly active users.`,
-      `I focus on clean architecture, automated testing, and measurable latency and conversion improvements, and I would welcome the opportunity to bring that engineering rigor to ${job.company}'s ${job.title} team.`,
-    ],
-    design: [
-      `With 5+ years of product design experience across consumer and B2B platforms, I specialize in turning complex multi-step workflows into intuitive, WCAG-accessible experiences backed by user research.`,
-      `From building scalable Figma design systems to running moderated usability studies, I partner closely with product and engineering to ship measurable improvements—and I am excited to contribute to ${job.company}.`,
-    ],
-  };
+  let para1 = '';
+  if (topExp) {
+    const highlight1 = topExp.bullets[0] ? lowerFirstClause(topExp.bullets[0]) : '';
+    const highlight2 = topExp.bullets[1] ? lowerFirstClause(topExp.bullets[1]) : '';
+    const roleAtCompany = topExp.company
+      ? `As a ${topExp.role} at ${topExp.company}`
+      : `In my role as ${topExp.role}`;
+    if (highlight1 && highlight2) {
+      para1 = `${roleAtCompany}, I ${highlight1}. In addition, I ${highlight2}.`;
+    } else if (highlight1) {
+      para1 = `${roleAtCompany}, I ${highlight1}, aligning closely with what ${job.company} is looking for in a ${job.title}.`;
+    } else {
+      para1 = `${roleAtCompany}, I delivered core initiatives relevant to the ${job.title} role at ${job.company}.`;
+    }
+  } else if (base.about.trim()) {
+    para1 = base.about.trim();
+  } else {
+    para1 = `My background aligns closely with the ${job.title} responsibilities at ${job.company}, with a focus on quality execution and cross-functional collaboration.`;
+  }
 
-  const [para1, para2] = bodyByTrack[job.track];
-  const closing =
-    template.closingLine ||
-    'I am based in Brooklyn with an easy commute into Manhattan, authorized to work in the U.S. without sponsorship, and would welcome the chance to discuss how my background can support your team.';
+  let para2 = '';
+  if (secondExp && secondExp.bullets[0]) {
+    const secondClause = lowerFirstClause(secondExp.bullets[0]);
+    const roleRef = secondExp.company
+      ? `Previously as ${secondExp.role} at ${secondExp.company}`
+      : `Previously as ${secondExp.role}`;
+    const eduClause = topEdu?.degree ? ` Paired with my ${topEdu.degree},` : '';
+    para2 = `${roleRef}, I ${secondClause}.${eduClause} I bring hands-on strengths across ${primarySkills || 'core team workflows'} that translate directly to ${job.company}'s team in ${job.neighborhood}.`;
+  } else if (primarySkills) {
+    const eduClause = topEdu?.degree
+      ? ` Combined with my ${topEdu.degree}${topEdu.institution ? ` (${topEdu.institution})` : ''},`
+      : '';
+    para2 = `My core toolkit includes ${primarySkills}.${eduClause} I look forward to applying this experience to support ${job.company}'s goals in ${job.neighborhood}.`;
+  } else {
+    para2 = `I would welcome the opportunity to bring my skills, adaptability, and focus on results to ${job.company}'s ${job.title} team.`;
+  }
+
+  const defaultClosing = `I am based in ${locationLabel} with an easy commute to ${job.neighborhood}, ${
+    base.workAuth ? base.workAuth.replace(/\.$/, '') : 'authorized to work in the U.S.'
+  }, and would welcome the chance to discuss how my background can support your team.`;
+  const closing = template.closingLine?.trim() || defaultClosing;
   const extra = template.customNote?.trim() ? `\n\n${template.customNote.trim()}` : '';
 
   const signOff =
@@ -284,6 +343,8 @@ export function generateCoverLetter(
       : options.tone === 'executive'
         ? 'Best regards,'
         : template.signOff || 'Sincerely,';
+
+  const contactLine = [base.phone, base.email].filter((p) => p?.trim()).join(' | ');
 
   return [
     today,
@@ -301,56 +362,67 @@ export function generateCoverLetter(
     '',
     signOff,
     base.fullName,
-    `${base.phone} | ${base.email}`,
-  ].join('\n');
+    contactLine,
+  ]
+    .filter((line, idx, arr) => !(idx === arr.length - 1 && !line))
+    .join('\n');
 }
 
 export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
-  const langs = base.languages.map((l) => `${l.language} (${l.level})`).join(', ');
+  const langs =
+    base.languages.length > 0
+      ? base.languages.map((l) => `${l.language} (${l.level})`).join(', ')
+      : 'English';
   const primarySkill = base.skills[0]?.items ?? '';
   const tools = base.skills[1]?.items ?? '';
+  const rankedExp = rankExperiencesForJob(base, job);
+  const topExp = rankedExp[0];
 
-  const whyRoleByTrack: Record<JobListing['track'], string> = {
-    hr: `I have 2+ years of hands-on healthcare HR and compliance experience in New York (HRIS, I-9, W-4, E-Verify, background checks, onboarding, and HHAeXchange), plus a pharmacy background that helps me understand the clinical workforce behind the paperwork. ${job.company}'s ${job.title} role aligns closely with both.`,
-    pharmacy: `This role brings together my Master's in Pharmaceutical Sciences, hands-on pharmacy technician work at ARGULE Pharmacy (prescription entry, labeling, inventory), and U.S. healthcare compliance discipline. I am especially drawn to ${job.company}'s standards and team in ${job.neighborhood}.`,
-    pm: `I enjoy leading regulated healthcare and pharma initiatives where accuracy matters. At Morion I delivered a medication-dosage calculator app for Abbott, Servier, and Sandoz, and in NYC I managed compliance-critical HR workflows and transitions. I want to bring that mix of delivery and domain knowledge to ${job.company}.`,
-    eng: `I enjoy building reliable, user-centric systems in TypeScript, React, and scalable backend services. ${job.company}'s ${job.title} role in ${job.neighborhood} aligns closely with my full-stack product engineering background.`,
-    design: `I love simplifying complex workflows through research-backed interaction design and scalable Figma design systems. ${job.company}'s ${job.title} role in ${job.neighborhood} is a great match for my experience.`,
-  };
+  const aboutSummary = base.about.trim() || base.headline.trim();
+  const whyRole = aboutSummary
+    ? `${aboutSummary.replace(/\.$/, '')}. ${job.company}'s ${job.title} role in ${job.neighborhood} aligns closely with my background and the impact I want to deliver next.`
+    : `${job.company}'s ${job.title} role in ${job.neighborhood} matches my experience and core strengths in ${primarySkill || job.track}.`;
 
-  const challengeByTrack: Record<JobListing['track'], string> = {
-    hr: `At Astra True Care, I helped guide caregivers through the CDPAP-to-PCA transition while keeping ongoing HRIS, background check, I-9, and E-Verify records compliant. By running structured orientation sessions and serving as a calm first point of contact in HHAeXchange, we kept caregivers informed and reduced documentation friction.`,
-    pharmacy: `At ARGULE Pharmacy, maintaining accurate prescription entry, cautionary labeling, and timely removal of out-of-date stock required strict daily checks. Combining that workflow discipline with my later HHAeXchange compliance experience taught me to catch discrepancies early before they affect patient safety.`,
-    pm: `At Morion, I coordinated stakeholders across medical, engineering, and marketing teams to deliver a medication-dosage calculator app for Abbott, Servier, and Sandoz from scoping and testing through ongoing maintenance, alongside publishing 50 OTC drugs on Compendium for doctors and pharmacists.`,
-    eng: `At Metro Health Tech, we reduced booking drop-off by 28% and cut API p95 latency by 42% by profiling database queries, introducing targeted caching, and shipping an accessible React intake flow with full end-to-end test coverage.`,
-    design: `At Flatiron Studio, I led a redesign of multi-step scheduling workflows by running 20+ usability sessions, consolidating 7 screens into 3, and shipping reusable WCAG AA Figma components that lifted completion by 31%.`,
-  };
+  const challengeAnswer = topExp
+    ? `At ${topExp.company || 'my recent organization'} (${topExp.role}), I ${lowerFirstClause(
+        topExp.bullets[0] || 'led key team workflows and delivered measurable improvements'
+      )}.${topExp.bullets[1] ? ` I also ${lowerFirstClause(topExp.bullets[1])}.` : ''}`
+    : base.summary[0]
+      ? base.summary[0]
+      : `I regularly coordinate cross-functional priorities, identify workflow bottlenecks early, and deliver reliable outcomes under tight timelines.`;
+
+  const skillsAnswer = [
+    primarySkill ? `Core focus: ${primarySkill}.` : '',
+    tools ? `Systems & tools: ${tools}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ') || 'Adaptable across modern team tools and domain workflows.';
 
   return [
     {
       id: `${job.id}-qa-1`,
       question: 'Are you legally authorized to work in the U.S., and will you need sponsorship?',
-      answer: `${base.workAuth} I do not require visa sponsorship now or in the future.`,
+      answer: `${base.workAuth || 'U.S. Work Authorized.'} I do not require visa sponsorship now or in the future.`,
     },
     {
       id: `${job.id}-qa-2`,
       question: `Why are you interested in the ${job.title} role at ${job.company}?`,
-      answer: whyRoleByTrack[job.track],
+      answer: whyRole,
     },
     {
       id: `${job.id}-qa-3`,
-      question: 'Tell us about a relevant project or compliance challenge you handled.',
-      answer: challengeByTrack[job.track],
+      question: 'Tell us about a relevant project or challenge you handled.',
+      answer: challengeAnswer,
     },
     {
       id: `${job.id}-qa-4`,
       question: 'What relevant tools, systems, and skills do you bring?',
-      answer: `Core focus: ${primarySkill}. Systems & tools: ${tools}.`,
+      answer: skillsAnswer,
     },
     {
       id: `${job.id}-qa-5`,
       question: 'Are you able to commute to Manhattan for this schedule?',
-      answer: `Yes. I live in ${base.location} and can reliably commute to ${job.neighborhood} (${job.address}) for a ${job.workMode.toLowerCase()} schedule.`,
+      answer: `Yes. I live in ${base.location || 'the New York metro area'} and can reliably commute to ${job.neighborhood} (${job.address}) for a ${job.workMode.toLowerCase()} schedule.`,
     },
     {
       id: `${job.id}-qa-6`,
@@ -368,6 +440,8 @@ export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
 function getTrackRolePitch(track: JobListing['track']): string {
   if (track === 'hr') return 'an HR & compliance specialist with 2+ years of experience';
   if (track === 'pharmacy') return 'a pharmacy operations specialist with 2+ years of experience';
+  if (track === 'eng') return 'a software engineer with full-stack experience';
+  if (track === 'design') return 'a product designer focused on UX and design systems';
   return 'a PM with 2+ years of experience';
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "Manhattan Desk",
-  "description": "Personal Manhattan job search workspace for Anastasiia Khalkovska across HR, pharmacy, and project management.",
+  "description": "Local-first Manhattan NYC job search workspace across HR, Pharmacy, Management, Engineering, and Design with resume tailoring, cover letters, and tracker.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

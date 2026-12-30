@@ -239,14 +239,114 @@ export const LIVE_MANHATTAN_BOARDS: EmployerBoard[] = [
     address: '199 Water St, New York, NY 10038',
     lat: 40.7069,
     lng: -74.0044,
-    maxJobs: 3,
+    maxJobs: 6,
+  },
+  {
+    ats: 'greenhouse',
+    slug: 'anthropic',
+    company: 'Anthropic',
+    neighborhood: 'SoHo',
+    address: '55 Broadway, New York, NY 10006',
+    lat: 40.7066,
+    lng: -74.0127,
+    maxJobs: 6,
+  },
+  {
+    ats: 'ashby',
+    slug: 'openai',
+    company: 'OpenAI',
+    neighborhood: 'SoHo',
+    address: '295 Lafayette St, New York, NY 10012',
+    lat: 40.7244,
+    lng: -73.9964,
+    maxJobs: 6,
+  },
+  {
+    ats: 'ashby',
+    slug: 'perplexity',
+    company: 'Perplexity',
+    neighborhood: 'Flatiron',
+    address: '115 Broadway, New York, NY 10006',
+    lat: 40.7088,
+    lng: -74.0110,
+    maxJobs: 6,
+  },
+  {
+    ats: 'ashby',
+    slug: 'harvey',
+    company: 'Harvey',
+    neighborhood: 'SoHo',
+    address: '584 Broadway, New York, NY 10012',
+    lat: 40.7248,
+    lng: -73.9972,
+    maxJobs: 6,
+  },
+  {
+    ats: 'greenhouse',
+    slug: 'robinhood',
+    company: 'Robinhood',
+    neighborhood: 'Flatiron',
+    address: '85 Broad St, New York, NY 10004',
+    lat: 40.7042,
+    lng: -74.0112,
+    maxJobs: 6,
+  },
+  {
+    ats: 'greenhouse',
+    slug: 'brex',
+    company: 'Brex',
+    neighborhood: 'SoHo',
+    address: '101 6th Ave, New York, NY 10013',
+    lat: 40.7232,
+    lng: -74.0049,
+    maxJobs: 6,
+  },
+  {
+    ats: 'greenhouse',
+    slug: 'mercury',
+    company: 'Mercury',
+    neighborhood: 'SoHo',
+    address: '450 Broadway, New York, NY 10013',
+    lat: 40.7205,
+    lng: -74.0007,
+    maxJobs: 6,
+  },
+  {
+    ats: 'greenhouse',
+    slug: 'chime',
+    company: 'Chime',
+    neighborhood: 'Midtown West',
+    address: '1412 Broadway, New York, NY 10018',
+    lat: 40.7534,
+    lng: -73.9873,
+    maxJobs: 6,
+  },
+  {
+    ats: 'greenhouse',
+    slug: 'duolingo',
+    company: 'Duolingo',
+    neighborhood: 'SoHo',
+    address: '100 Crosby St, New York, NY 10012',
+    lat: 40.7239,
+    lng: -73.9976,
+    maxJobs: 6,
+  },
+  {
+    ats: 'ashby',
+    slug: 'elevenlabs',
+    company: 'ElevenLabs',
+    neighborhood: 'SoHo',
+    address: '169 Madison Ave, New York, NY 10016',
+    lat: 40.7470,
+    lng: -73.9838,
+    maxJobs: 5,
   },
 ];
 
 const NYC_LOCATION_RE = /\b(new york|manhattan|nyc|brooklyn)\b/i;
 const UPSTATE_EXCLUDE_RE = /\b(syracuse|buffalo|rochester|albany|binghamton|ithaca)\b/i;
 
-const LIVE_CACHE_TS_KEY = 'mdesk_live_jobs_ts_v1';
+const LIVE_CACHE_TS_KEY = 'mdesk_live_jobs_ts_v2';
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 let memoryCache: { fetchedAt: number; jobs: JobListing[] } | null = null;
@@ -382,10 +482,12 @@ async function fetchGreenhouseBoard(board: EmployerBoard): Promise<JobListing[]>
   };
 
   const results: JobListing[] = [];
-  const limit = board.maxJobs ?? 3;
+  const totalLimit = Math.max(board.maxJobs ?? 5, 5);
+  const perTrackLimit = 2;
+  const trackCounts: Record<JobTrack, number> = { hr: 0, pharmacy: 0, pm: 0, eng: 0, design: 0 };
 
   for (const item of data.jobs ?? []) {
-    if (results.length >= limit) break;
+    if (results.length >= totalLimit) break;
     const title = (item.title || '').trim();
     const loc = item.location?.name || '';
     if (!title || !isNycLocation(loc)) continue;
@@ -393,6 +495,8 @@ async function fetchGreenhouseBoard(board: EmployerBoard): Promise<JobListing[]>
     const parsed = stripHtmlToSections(item.content || '');
     const track = classifyJobTrack(title, `${board.company} ${parsed.summary}`);
     if (!track) continue;
+    if (trackCounts[track] >= perTrackLimit) continue;
+    trackCounts[track] += 1;
 
     const id = `live-gh-${board.slug}-${item.id}`;
     const { postedLabel, postedDaysAgo } = formatRelativePostedLabel(item.updated_at);
@@ -447,10 +551,12 @@ async function fetchAshbyBoard(board: EmployerBoard): Promise<JobListing[]> {
   };
 
   const results: JobListing[] = [];
-  const limit = board.maxJobs ?? 3;
+  const totalLimit = Math.max(board.maxJobs ?? 5, 5);
+  const perTrackLimit = 2;
+  const trackCounts: Record<JobTrack, number> = { hr: 0, pharmacy: 0, pm: 0, eng: 0, design: 0 };
 
   for (const item of data.jobs ?? []) {
-    if (results.length >= limit) break;
+    if (results.length >= totalLimit) break;
     const title = (item.title || '').trim();
     const locCombined = [
       item.location || '',
@@ -461,6 +567,8 @@ async function fetchAshbyBoard(board: EmployerBoard): Promise<JobListing[]> {
     const parsed = stripHtmlToSections(item.descriptionHtml || item.descriptionPlain || '');
     const track = classifyJobTrack(title, `${board.company} ${parsed.summary}`);
     if (!track) continue;
+    if (trackCounts[track] >= perTrackLimit) continue;
+    trackCounts[track] += 1;
 
     const id = `live-ashby-${board.slug}-${item.id}`;
     const { postedLabel, postedDaysAgo } = formatRelativePostedLabel(item.publishedAt);

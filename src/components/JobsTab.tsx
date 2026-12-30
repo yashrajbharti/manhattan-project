@@ -55,7 +55,6 @@ interface JobsTabProps {
   onOpenAddJob: () => void;
   onSyncLiveJobs: () => void;
   onOpenTutorial: () => void;
-  onOpenSetup?: () => void;
   onStartDailyGrind: () => void;
 }
 
@@ -75,7 +74,6 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   onOpenAddJob,
   onSyncLiveJobs,
   onOpenTutorial,
-  onOpenSetup,
   onStartDailyGrind,
 }) => {
   const [track, setTrack] = useState<JobTrack | 'all'>('all');
@@ -84,7 +82,6 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   const [showHidden, setShowHidden] = useState(false);
   const [viewMode, setViewMode] = useState<JobsViewMode>('list');
   const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
-  const [useRolePrefs, setUseRolePrefs] = useState(true);
 
   const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
 
@@ -96,25 +93,28 @@ export const JobsTab: React.FC<JobsTabProps> = ({
     return map;
   }, [applications]);
 
-  const hasCustomPrefs = Boolean(
-    userPrefs &&
-      (userPrefs.selectedTracks.length > 0 || userPrefs.targetRoles.length > 0)
+  const preferredTrackSet = useMemo(
+    () =>
+      userPrefs && userPrefs.selectedTracks.length > 0
+        ? new Set(userPrefs.selectedTracks)
+        : null,
+    [userPrefs]
+  );
+
+  const prefScopedJobs = useMemo(
+    () => (preferredTrackSet ? jobs.filter((j) => preferredTrackSet.has(j.track)) : jobs),
+    [jobs, preferredTrackSet]
   );
 
   const filteredJobs = useMemo(() => {
-    const base = filterJobs(jobs, { track, source, query, hiddenIds, showHidden });
-    const prefTracks =
-      useRolePrefs && userPrefs && userPrefs.selectedTracks.length > 0 && track === 'all'
-        ? new Set(userPrefs.selectedTracks)
-        : null;
-    const trackScoped = prefTracks ? base.filter((j) => prefTracks.has(j.track)) : base;
+    const base = filterJobs(prefScopedJobs, { track, source, query, hiddenIds, showHidden });
 
     const targetTokens =
-      useRolePrefs && userPrefs && userPrefs.targetRoles.length > 0
+      userPrefs && userPrefs.targetRoles.length > 0
         ? userPrefs.targetRoles.map((r) => r.toLowerCase())
         : [];
 
-    return [...trackScoped].sort((a, b) => {
+    return [...base].sort((a, b) => {
       if (targetTokens.length > 0) {
         const hayA = `${a.title} ${a.summary} ${a.keywords.join(' ')}`.toLowerCase();
         const hayB = `${b.title} ${b.summary} ${b.keywords.join(' ')}`.toLowerCase();
@@ -124,7 +124,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
       }
       return a.postedDaysAgo - b.postedDaysAgo;
     });
-  }, [jobs, track, source, query, hiddenIds, showHidden, useRolePrefs, userPrefs]);
+  }, [prefScopedJobs, track, source, query, hiddenIds, showHidden, userPrefs]);
 
   // Translated card summaries when viewing in Ukrainian (cached locally + batched on demand)
   const [ukSummaries, setUkSummaries] = useState<Record<string, string>>(() => {
@@ -181,8 +181,8 @@ export const JobsTab: React.FC<JobsTabProps> = ({
     };
   }, [lang, filteredJobs]);
 
-  const activeOpenCount = jobs.filter((j) => !hiddenSet.has(j.id)).length;
-  const hiddenCount = jobs.length - activeOpenCount;
+  const activeOpenCount = prefScopedJobs.filter((j) => !hiddenSet.has(j.id)).length;
+  const hiddenCount = prefScopedJobs.length - activeOpenCount;
   const hasActiveFilters = track !== 'all' || source !== 'all' || query.trim() !== '';
 
   const allTrackFilters: Array<{ value: JobTrack | 'all'; label: string }> = [
@@ -195,14 +195,13 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   ];
 
   const trackFilters = useMemo(() => {
-    if (useRolePrefs && userPrefs && userPrefs.selectedTracks.length > 0) {
-      const allowed = new Set<JobTrack>(userPrefs.selectedTracks);
+    if (preferredTrackSet) {
       return allTrackFilters.filter(
-        (item) => item.value === 'all' || allowed.has(item.value)
+        (item) => item.value === 'all' || preferredTrackSet.has(item.value)
       );
     }
     return allTrackFilters;
-  }, [useRolePrefs, userPrefs, t.jobs.all, t.tracksShort, t.tracks.pm]);
+  }, [preferredTrackSet, t.jobs.all, t.tracksShort, t.tracks.pm]);
 
   useEffect(() => {
     if (track !== 'all' && !trackFilters.some((f) => f.value === track)) {
@@ -245,31 +244,6 @@ export const JobsTab: React.FC<JobsTabProps> = ({
               : ''}
             {t.jobs.subtitle}
           </p>
-          {hasCustomPrefs && userPrefs && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setUseRolePrefs((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
-                  useRolePrefs
-                    ? 'border-primary/30 bg-primary/10 text-primary'
-                    : 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {useRolePrefs ? 'Showing your role preferences' : 'Showing all roles'}
-                {userPrefs.targetRoles.length > 0 && ` (${userPrefs.targetRoles.join(', ')})`}
-              </button>
-              {onOpenSetup && (
-                <button
-                  type="button"
-                  onClick={onOpenSetup}
-                  className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                >
-                  Edit preferences
-                </button>
-              )}
-            </div>
-          )}
         </div>
         <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
           <span className="font-mono font-medium text-foreground">{activeOpenCount}</span>{' '}
@@ -396,7 +370,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
             value={source}
             onValueChange={setSource}
             ariaLabel="Filter by job source"
-            size="sm"
+            size="default"
             triggerClassName="h-8 bg-background px-2.5 dark:bg-background"
             options={sourceOptions}
           />

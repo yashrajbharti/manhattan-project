@@ -1,35 +1,41 @@
 # Manhattan Project
 
-A local-first Manhattan NYC job-search workspace built for multi-track applications across **HR & Compliance**, **Pharmacy**, and **Management (PM)** roles — combining live ATS job discovery, an interactive Manhattan map, per-job resume/cover-letter tailoring, in-browser AI, form-fill snippets, and an application tracker.
+A local-first Manhattan NYC job-search workspace for **anyone** job hunting across **HR & Compliance**, **Pharmacy**, **Management (PM)**, **Engineering**, and **Design** — combining quick profile onboarding, live ATS job discovery, an interactive Manhattan map, swipe-style **Daily Grind** mode, multi-format resume parsing, dynamic resume-grounded cover letters & Q&A, private in-browser AI, form-fill snippets, and an application tracker.
 
 ## Demo
 
 ![Manhattan Project demo walkthrough (4× preview)](./assets/demo.gif)
 
-Watch the full walkthrough with audio (1m 40s, 1280×736): [assets/demo.mp4](./assets/demo.mp4)
+Watch the full walkthrough with audio (1m 40s, 1280×736): [assets/demo.mp4](./assets/demo.mp4) — or click **Watch tutorial** inside the app.
 
 ## Features
 
-- **Live & Curated Manhattan Jobs**
-  - Pulls live NYC openings directly in the browser from 22 public CORS-enabled **Greenhouse** and **Ashby** employer boards (healthcare, pharmacy, and tech companies across Manhattan), merged with curated starter roles and custom job listings.
-  - Filter by track (`HR & Compliance`, `Pharmacy`, `Manager`), work mode (`On-site`, `Hybrid`, `Remote`), neighborhood, and search query, with **List**, **Split**, and **Map** views powered by **Leaflet**.
-- **Per-Job Workspace & Outreach**
-  - Dedicated workspace for every listing with tailored resume drafts, cover letter generator (configurable tone and template), common screening Q&A, quick-copy form-fill fields, and LinkedIn outreach contact tracking.
-- **Multi-Track Resume & Cover Letter Studio**
-  - Manage reusable base resumes across all three tracks, edit structured sections live with real-time preview, and export clean PDF resumes and cover letters via **jsPDF**.
-- **Private In-Browser AI (No API Key Required)**
-  - Runs [`HuggingFaceTB/SmolLM2-360M-Instruct`](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) directly in a Web Worker using `@huggingface/transformers` (WebGPU when available, with WASM fallback) to tailor resume summaries and refine cover letters without sending data to a backend.
-- **Application Tracker**
-  - Track applications end-to-end across `Saved` → `Applied` → `Screening` → `Interviewing` → `Offered` / `Rejected` / `Withdrawn`, linked directly back to each job workspace.
-- **Bilingual, Themeable & Offline-Ready PWA**
-  - Full **English (`EN`)** and **Ukrainian (`UA`)** interface with cached job description translation.
-  - System-aware light/dark theme, customizable accent colors, and installable PWA support via `vite-plugin-pwa`.
+- **2-Step Onboarding & Profile Setup**
+  - Personalize your name, contact details, target career tracks (`HR & Compliance`, `Pharmacy`, `Manager`, `Engineering`, `Design`), and custom role keywords — or skip straight in with the `John Doe` demo workspace.
+  - Your selected tracks dynamically scope **Jobs**, **Daily Grind**, **Resumes**, and **Tracker**, and you can update preferences anytime from the **Profile** button in the top navigation bar.
+- **Live & Curated Manhattan Jobs + Interactive Map**
+  - Syncs live NYC roles directly in the browser from **32 public CORS-enabled Greenhouse and Ashby employer boards** (including Anthropic, OpenAI, Perplexity, Figma, Stripe, Datadog, Notion, Ramp, Harvey, Robinhood, Brex, Mercury, Duolingo, Oscar Health, Flatiron Health, Zocdoc, and more) with balanced per-track sampling alongside 40 curated starter roles (8 per track) and custom LinkedIn job paste/add.
+  - Filter by career track, source, and search query across **Cards**, **Split**, and **Map** views powered by **Leaflet**.
+- **Daily Grind (Story Mode)**
+  - Focused swipe-card application workflow with customizable daily goals (`3`, `5`, or `10` roles/day), LinkedIn referral outreach, resume tailoring, and one-click logging to the Tracker.
+- **Generalized Resume Studio & Multi-Format Parser**
+  - Upload `.pdf`, `.docx`, `.txt`, `.md`, `.rtf`, or `.json` resumes — or **Paste text** directly from Google Docs, Word, or LinkedIn.
+  - Uses lazy-loaded **PDF.js** with automatic **2-column layout detection** (Canva, FlowCV, Overleaf/LaTeX, LinkedIn exports), DOCX header & table parsing, international phone/location parsing, wrapped-bullet & wrapped-skill reconstruction, multi-line experience/education/CGPA parsing, and Projects/Certifications/Extracurriculars preservation.
+  - Live preview, split editor, 4 tailoring styles (`Balanced`, `Impact`, `ATS Keywords`, `Concise`), and clean PDF export via **jsPDF**.
+- **Dynamic Cover Letters, Portal Q&A & Form-Fill**
+  - Generates cover letters (`Direct`, `Warm`, `Executive`), portal Q&A answers, and referral notes dynamically from your actual resume experience, skills, education, and location.
+  - Reusable **Form Fill Profile** with 1-click copy and per-job overrides/fallbacks for salary, commute, and referral source.
+- **Private In-Browser AI & Translation (Zero API Keys)**
+  - Runs [`HuggingFaceTB/SmolLM2-360M-Instruct`](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) in a Web Worker via `@huggingface/transformers` (WebGPU with WASM fallback) for resume & cover letter refinement.
+  - Runs `Xenova/opus-mt-en-uk` / `Xenova/opus-mt-uk-en` in-browser for English ↔ Ukrainian job translation alongside a bilingual `EN` / `UA` UI.
+- **Application Tracker & Offline-Ready PWA**
+  - Automatically scopes tracked roles, counts, filters, and CSV export to your selected career preferences, tracking applications end-to-end (`Saved` → `Applied` → `Screening` → `Interviewing` → `Offered` / `Rejected` / `Withdrawn`), with customizable theme/accent colors and installable PWA support (`vite-plugin-pwa`).
 
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, shadcn / Base UI (`@base-ui/react`), Lucide icons
-- **Maps & Export:** Leaflet, jsPDF, `react-day-picker`
-- **Local AI:** `@huggingface/transformers` (Web Worker, WebGPU / WASM)
+- **Maps, Parsing & Export:** Leaflet, `pdfjs-dist` (lazy-loaded), custom DOCX/text parser, jsPDF, `react-day-picker`
+- **Local AI & Translation:** `@huggingface/transformers` (Web Worker, WebGPU / WASM)
 - **Server & PWA:** Express + Vite middleware (`server.ts`), `vite-plugin-pwa` (Workbox)
 
 ## Getting Started
@@ -65,35 +71,37 @@ Watch the full walkthrough with audio (1m 40s, 1280×736): [assets/demo.mp4](./a
 | `npm run start` | Runs `server.ts` directly with Node |
 | `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`) |
 | `npm run clean` | Removes build output (`dist/`, `server.js`) |
+| `npx tsx --test src/utils/logic.test.ts` | Runs the core unit test suite |
 
 ## Project Structure
 
 ```text
 ├── .github/workflows/deploy-pages.yml   # GitHub Pages build & deploy workflow
+├── assets/                              # Demo walkthrough video & preview GIF
 ├── components/ui/                       # Reusable Base UI / shadcn primitives
 ├── public/                              # Static icons & PWA manifest assets
 ├── server.ts                            # Express + Vite dev / static server
 ├── src/
-│   ├── components/                      # Jobs, Map, Resumes, Tracker & Detail UI
-│   ├── data/                            # Starter jobs & default multi-track resumes
+│   ├── components/                      # Onboarding, Jobs, Daily Grind, Map, Resumes, Tracker, Tutorial
+│   ├── data/                            # Curated Manhattan starter jobs & demo track resumes
 │   ├── hooks/                           # PWA install hook
-│   ├── utils/                           # Live ATS client, AI client, PDF export, i18n, filters
-│   ├── workers/localAiWorker.ts         # In-browser Transformers.js Web Worker
-│   ├── App.tsx                          # Main application shell & state persistence
-│   └── types.ts                         # Domain TypeScript types
+│   ├── utils/                           # Resume parser, live ATS client, AI client, tailor, PDF export, i18n
+│   ├── workers/localAiWorker.ts         # In-browser Transformers.js AI & translation worker
+│   ├── App.tsx                          # Main shell, onboarding gate & localStorage persistence
+│   └── types.ts                         # Domain TypeScript types (5 tracks + user preferences)
 └── vite.config.ts                       # Vite + Tailwind v4 + PWA configuration
 ```
 
 ## Privacy & Data Storage
 
-All resumes, cover letter templates, form-fill fields, custom jobs, per-job workspaces, and application tracker entries are persisted locally in your browser's `localStorage`. No external database or backend API key is required for core functionality. Personal PDF assets placed under `public/assets/aistudio/` are excluded from Git via `.gitignore`.
+All profile preferences, uploaded/edited resumes, cover letter templates, form-fill fields, custom jobs, per-job workspaces, Daily Grind streaks, and tracker rows are persisted locally in your browser's `localStorage`. No external database or backend API key is required.
 
 ## Deployment
 
-This project builds to a static site (`base: './'` in `vite.config.ts`) and includes a GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) that builds `dist/` and deploys to **GitHub Pages** on every push to `main`.
+This project builds to a static site (`base: './'` in `vite.config.ts`) and ships with `.github/workflows/deploy-pages.yml` to build `dist/` and deploy automatically to **GitHub Pages** on every push to `main`.
 
-To enable deployment in a fork or fresh repository:
-1. Open **Settings → Pages** in your GitHub repository.
+To enable deployment in your own fork:
+1. Open **Settings → Pages** in GitHub.
 2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 
 ## License

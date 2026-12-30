@@ -5,10 +5,10 @@ const EXCLUDED_TITLE_RE =
   /\b(account executive|sales development|sdr\b|bdr\b|solutions architect|counsel|attorney|paralegal|registered nurse|nurse practitioner|physician|psychiatrist|therapist|psychologist|dentist)\b/i;
 
 const ENG_TITLE_RE =
-  /\b(software engineer|frontend engineer|backend engineer|full[- ]?stack|staff engineer|principal engineer|machine learning engineer|ml engineer|data engineer|devops|site reliability|sre|security engineer|ios engineer|android engineer|platform engineer|systems engineer|developer)\b/i;
+  /\b(software engineer|frontend engineer|front-end engineer|backend engineer|back-end engineer|full[- ]?stack|staff engineer|principal engineer|founding engineer|ux engineer|ui engineer|design engineer|product engineer|web engineer|mobile engineer|ios engineer|android engineer|machine learning engineer|ml engineer|ai engineer|applied ai|data engineer|devops|site reliability|sre|security engineer|platform engineer|infrastructure engineer|cloud engineer|systems engineer|qa engineer|test engineer|engineering manager|developer)\b/i;
 
 const DESIGN_TITLE_RE =
-  /\b(product designer|ux designer|ui designer|ui\/ux|ux\/ui|interaction designer|visual designer|brand designer|design systems|design lead|graphic designer)\b/i;
+  /\b(product designer|ux designer|ui designer|ui\/ux|ux\/ui|interaction designer|visual designer|brand designer|design systems|design lead|staff designer|principal designer|lead designer|ux researcher|user researcher|design researcher|content designer|ux writer|motion designer|web designer|experience designer|service designer|graphic designer|creative director)\b/i;
 
 const PHARMACY_TITLE_RE =
   /\b(pharmac\w*|rx|prescription\w*|medication\w*|dispens\w*|formulary|prior authorization|clinical pharmacy|drug safety|pharmacovigilance)\b/i;

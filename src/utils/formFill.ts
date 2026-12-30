@@ -67,21 +67,21 @@ export const DEFAULT_FORM_FILL_FIELDS: FormFillField[] = [
   {
     id: 'ff-education',
     label: 'Highest level of education',
-    value: "Master's Degree in Pharmaceutical Sciences — National Pirogov Memorial Medical University",
-    placeholder: 'Degree & school',
+    value: '',
+    placeholder: 'e.g. B.S. / M.S. — University name',
     category: 'experience',
   },
   {
     id: 'ff-recent-employer',
     label: 'Current / most recent employer & title',
-    value: 'Astra True Care — Human Resources Specialist (05/2024 – 05/2026)',
-    placeholder: 'Company — Title',
+    value: '',
+    placeholder: 'Company — Title (Dates)',
     category: 'experience',
   },
   {
     id: 'ff-languages',
     label: 'Languages spoken',
-    value: 'Ukrainian (Fluent), Russian (Fluent), English (Professional working proficiency)',
+    value: 'English (Fluent)',
     placeholder: 'Languages',
     category: 'experience',
   },
@@ -152,17 +152,23 @@ export function computeJobAutoValue(
       return job.title;
     case 'commute_answer': {
       const city =
-        allFields.find((f) => f.id === 'ff-city-state')?.value.trim() || 'Brooklyn, NY';
+        allFields.find((f) => f.id === 'ff-city-state')?.value.trim() || 'New York, NY';
       return `Yes — commuting from ${city} to ${job.neighborhood} (${job.workMode})`;
     }
     case 'track_years':
       if (job.track === 'hr') {
-        return '2+ years in Healthcare HR & Compliance (5+ years total healthcare & pharma)';
+        return '2+ years in HR Operations & Compliance';
       }
       if (job.track === 'pharmacy') {
-        return "1+ year Pharmacy Technician + 2 years Pharma Projects + Master's in Pharmaceutical Sciences";
+        return '2+ years in Pharmacy Operations & Clinical Support';
       }
-      return '2 years Pharma Project Management + 2+ years U.S. Healthcare Operations';
+      if (job.track === 'eng') {
+        return '5+ years in Full-Stack Software Engineering';
+      }
+      if (job.track === 'design') {
+        return '5+ years in Product & UX Design';
+      }
+      return '3+ years in Project, Product & Program Management';
     default:
       return '';
   }

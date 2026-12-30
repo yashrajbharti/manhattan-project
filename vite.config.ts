@@ -19,7 +19,7 @@ export default defineConfig(() => {
           name: 'Manhattan Project',
           short_name: 'Manhattan',
           description:
-            'Manhattan NYC job search workspace across HR, pharmacy, and management with tailored resumes, cover letters, and tracker.',
+            'Manhattan NYC job search workspace across HR, Pharmacy, Management, Engineering, and Design with tailored resumes, cover letters, and tracker.',
           theme_color: '#7C3AED',
           background_color: '#0e1012',
           display: 'standalone',

@@ -13,6 +13,7 @@ import type {
   ResumeData,
   UserPreferences,
 } from './types';
+import { TRACK_LABELS } from './types';
 import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from './data/defaultResumes';
 import { INITIAL_APPLICATIONS, INITIAL_JOBS } from './data/initialJobs';
 import { loadFromStorage, saveToStorage } from './utils/storage';
@@ -56,10 +57,10 @@ const STORAGE_KEYS = {
   coverTemplate: 'mdesk_cover_template_v1',
   formFill: 'mdesk_form_fill_v1',
   customJobs: 'mdesk_custom_jobs_v1',
-  liveJobs: 'mdesk_live_jobs_v1',
+  liveJobs: 'mdesk_live_jobs_v2',
   hiddenIds: 'mdesk_hidden_jobs_v1',
   workspaces: 'mdesk_job_workspaces_v2',
-  applications: 'mdesk_applications_v4',
+  applications: 'mdesk_applications_v5',
 };
 
 const DEFAULT_USER_PREFERENCES: UserPreferences = {
@@ -81,18 +82,31 @@ function formatTimeNow(): string {
   });
 }
 
+function sanitizeOriginalPdfPath(resume: ResumeData): ResumeData {
+  if (resume.originalPdfPath && resume.originalPdfPath.includes('/assets/aistudio/')) {
+    return { ...resume, originalPdfPath: '' };
+  }
+  return resume;
+}
+
 function mergeDefaultResumes(
   saved: Partial<Record<JobTrack, ResumeData>>
 ): Record<JobTrack, ResumeData> {
   return {
-    hr: saved.hr ? { ...DEFAULT_RESUMES.hr, ...saved.hr } : cloneResume(DEFAULT_RESUMES.hr),
+    hr: saved.hr
+      ? sanitizeOriginalPdfPath({ ...DEFAULT_RESUMES.hr, ...saved.hr })
+      : cloneResume(DEFAULT_RESUMES.hr),
     pharmacy: saved.pharmacy
-      ? { ...DEFAULT_RESUMES.pharmacy, ...saved.pharmacy }
+      ? sanitizeOriginalPdfPath({ ...DEFAULT_RESUMES.pharmacy, ...saved.pharmacy })
       : cloneResume(DEFAULT_RESUMES.pharmacy),
-    pm: saved.pm ? { ...DEFAULT_RESUMES.pm, ...saved.pm } : cloneResume(DEFAULT_RESUMES.pm),
-    eng: saved.eng ? { ...DEFAULT_RESUMES.eng, ...saved.eng } : cloneResume(DEFAULT_RESUMES.eng),
+    pm: saved.pm
+      ? sanitizeOriginalPdfPath({ ...DEFAULT_RESUMES.pm, ...saved.pm })
+      : cloneResume(DEFAULT_RESUMES.pm),
+    eng: saved.eng
+      ? sanitizeOriginalPdfPath({ ...DEFAULT_RESUMES.eng, ...saved.eng })
+      : cloneResume(DEFAULT_RESUMES.eng),
     design: saved.design
-      ? { ...DEFAULT_RESUMES.design, ...saved.design }
+      ? sanitizeOriginalPdfPath({ ...DEFAULT_RESUMES.design, ...saved.design })
       : cloneResume(DEFAULT_RESUMES.design),
   };
 }
@@ -348,12 +362,7 @@ export function App() {
             track: job.track,
             status: 'Saved',
             dateApplied: today,
-            resumeUsed:
-              job.track === 'hr'
-                ? 'HR & Compliance'
-                : job.track === 'pharmacy'
-                  ? 'Pharmacy'
-                  : 'Manager',
+            resumeUsed: TRACK_LABELS[job.track],
             source: job.source,
             salary: job.salaryRange,
             neighborhood: job.neighborhood,
@@ -760,7 +769,7 @@ export function App() {
                 value={lang}
                 onValueChange={handleLanguageChange}
                 ariaLabel={t.actions.switchLanguage}
-                size="sm"
+                size="default"
                 align="end"
                 leadingIcon={<Languages className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
                 triggerLabel={
@@ -782,9 +791,9 @@ export function App() {
               <IconTooltip label="Edit your name, target roles & resume setup" side="bottom">
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="default"
                   onClick={() => setShowOnboarding(true)}
-                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  className="h-8 gap-1.5 rounded-lg px-2.5 text-xs"
                 >
                   <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span className="hidden md:inline max-w-[120px] truncate">
@@ -850,6 +859,7 @@ export function App() {
               jobs={allJobs}
               hiddenIds={hiddenIds}
               applications={applications}
+              userPrefs={userPrefs}
               baseResumes={resumes}
               coverLetterTemplate={coverLetterTemplate}
               baseFormFillFields={formFillFields}
@@ -910,7 +920,6 @@ export function App() {
               onOpenAddJob={() => setShowAddJobModal(true)}
               onSyncLiveJobs={() => void handleSyncLiveJobs(true)}
               onOpenTutorial={() => setShowTutorialModal(true)}
-              onOpenSetup={() => setShowOnboarding(true)}
               onStartDailyGrind={() => {
                 setSelectedJobId(null);
                 setStoryModeOpen(true);
@@ -920,6 +929,7 @@ export function App() {
           ) : activeTab === 'resumes' ? (
             <ResumesTab
               resumes={resumes}
+              userPrefs={userPrefs}
               coverLetterTemplate={coverLetterTemplate}
               formFillFields={formFillFields}
               lastSavedLabel={lastSavedLabel}
@@ -931,6 +941,7 @@ export function App() {
           ) : (
             <TrackerTab
               applications={applications}
+              userPrefs={userPrefs}
               t={t}
               onUpdateRow={handleUpdateAppRow}
               onAddRow={handleAddAppRow}

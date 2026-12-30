@@ -107,7 +107,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
       phone: '212-555-0142',
       location: 'New York, NY',
       linkedinUrl: '',
-      selectedTracks: ['hr', 'pharmacy', 'pm'],
+      selectedTracks: ['hr', 'pharmacy', 'pm', 'eng', 'design'],
       targetRoles: [],
       updatedAt: new Date().toISOString(),
     });

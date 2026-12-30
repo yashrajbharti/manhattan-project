@@ -316,7 +316,7 @@ export async function aiRefineCoverLetter(params: {
       {
         role: 'system',
         content:
-          'You write concise, natural cover letter body paragraphs for NYC healthcare, HR, pharmacy, and management roles. Never invent experience or credentials. Write 2-3 short plain-text paragraphs with no greeting and no sign-off.',
+          'You write concise, natural cover letter body paragraphs for NYC roles across HR, pharmacy, management, engineering, and design. Never invent experience or credentials. Write 2-3 short plain-text paragraphs with no greeting and no sign-off.',
       },
       {
         role: 'user',
@@ -407,6 +407,13 @@ export async function aiEnhanceParsedResume(
   parsed: ResumeData,
   rawText: string
 ): Promise<ResumeData> {
+  // Only invoke the small local model when deterministic parsing left about/summary sparse
+  const hasGoodAbout = parsed.about.trim().length >= 60;
+  const hasGoodSummary = parsed.summary.length >= 2;
+  if (hasGoodAbout && hasGoodSummary) {
+    return parsed;
+  }
+
   const snippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 1600);
   const raw = await runInBrowserWorker(
     [
@@ -435,11 +442,17 @@ export async function aiEnhanceParsedResume(
         .slice(0, 4)
     : [];
 
+  const aiHeadline = headlineMatch?.[1]?.trim();
+  const aiAbout = aboutMatch?.[1]?.trim();
+
   return {
     ...parsed,
-    headline: headlineMatch?.[1]?.trim() || parsed.headline,
-    about: aboutMatch?.[1]?.trim() || parsed.about,
-    summary: parsedBullets.length > 0 ? parsedBullets : parsed.summary,
+    headline:
+      !parsed.headline || parsed.headline.endsWith('Professional')
+        ? aiHeadline || parsed.headline
+        : parsed.headline,
+    about: hasGoodAbout ? parsed.about : aiAbout && aiAbout.length >= 40 ? aiAbout : parsed.about,
+    summary: hasGoodSummary ? parsed.summary : parsedBullets.length > 0 ? parsedBullets : parsed.summary,
     updatedAt: new Date().toISOString(),
   };
 }

@@ -32,6 +32,7 @@ import type {
   JobWorkspaceState,
   LinkedInContact,
   ResumeData,
+  UserPreferences,
 } from '../types';
 import {
   buildGrindDeck,
@@ -70,6 +71,7 @@ interface DailyGrindModeProps {
   jobs: JobListing[];
   hiddenIds: string[];
   applications: ApplicationRow[];
+  userPrefs?: UserPreferences;
   baseResumes: Record<JobTrack, ResumeData>;
   coverLetterTemplate: CoverLetterTemplate;
   baseFormFillFields: FormFillField[];
@@ -93,6 +95,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
   jobs,
   hiddenIds,
   applications,
+  userPrefs,
   baseResumes,
   coverLetterTemplate,
   baseFormFillFields,
@@ -175,15 +178,28 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
   const [newPersonUrl, setNewPersonUrl] = useState('');
   const [newPersonNote, setNewPersonNote] = useState('');
 
+  const preferredTrackSet = useMemo(
+    () =>
+      userPrefs && userPrefs.selectedTracks.length > 0
+        ? new Set(userPrefs.selectedTracks)
+        : null,
+    [userPrefs]
+  );
+
+  const scopedJobs = useMemo(
+    () => (preferredTrackSet ? jobs.filter((j) => preferredTrackSet.has(j.track)) : jobs),
+    [jobs, preferredTrackSet]
+  );
+
   const deck = useMemo(
     () =>
-      buildGrindDeck(jobs, {
+      buildGrindDeck(scopedJobs, {
         hiddenIds,
         applications,
         passedIds,
         track: trackFilter,
       }),
-    [jobs, hiddenIds, applications, passedIds, trackFilter]
+    [scopedJobs, hiddenIds, applications, passedIds, trackFilter]
   );
 
   const currentDeckJob = deck[0] ?? null;
@@ -191,12 +207,12 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
 
   const emptyDeckReason = useMemo(
     () =>
-      getGrindEmptyReason(jobs, {
+      getGrindEmptyReason(scopedJobs, {
         hiddenIds,
         applications,
         track: trackFilter,
       }),
-    [jobs, hiddenIds, applications, trackFilter]
+    [scopedJobs, hiddenIds, applications, trackFilter]
   );
 
   const activeJob = useMemo(() => {
@@ -682,12 +698,24 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const trackFilters: Array<{ value: JobTrack | 'all'; label: string }> = [
+  const allTrackFilters: Array<{ value: JobTrack | 'all'; label: string }> = [
     { value: 'all', label: t.jobs.all },
     { value: 'hr', label: t.tracksShort.hr },
     { value: 'pharmacy', label: t.tracksShort.pharmacy },
     { value: 'pm', label: t.tracks.pm },
+    { value: 'eng', label: t.tracksShort.eng },
+    { value: 'design', label: t.tracksShort.design },
   ];
+
+  const trackFilters = useMemo(
+    () =>
+      preferredTrackSet
+        ? allTrackFilters.filter(
+            (item) => item.value === 'all' || preferredTrackSet.has(item.value)
+          )
+        : allTrackFilters,
+    [preferredTrackSet, t.jobs.all, t.tracksShort, t.tracks.pm]
+  );
 
   const sortedContacts: LinkedInContact[] = useMemo(() => {
     if (!activeJob || !activeWorkspace) return [];
